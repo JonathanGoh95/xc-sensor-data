@@ -13,7 +13,7 @@ import {
 
 export default function AmmoniaSuccess({pageItems,results,handleBack,handleRefresh}){
     const chartData = pageItems
-    .map((res) => {
+    .map((res, i) => {
         const payloadLast = res.payload?.split(":")[res.payload.split(":").length - 1] || "";
         const sequenceNumber = parseInt(payloadLast?.slice(17, -8), 16) || 0;
         const ammoniaVal = parseInt(payloadLast?.slice(25, -6), 16) / 10 || 0;
@@ -21,6 +21,10 @@ export default function AmmoniaSuccess({pageItems,results,handleBack,handleRefre
         const testCode = testRaw === 255 ? 1 : 0;
         const testStatus = testRaw === 255 ? "Testing" : "Normal";
         return {
+            // Unique x-axis key: Recharts' axis tooltip looks up the hovered point by its
+            // x-axis value and takes the first match, so packets sharing the same
+            // (second-resolution) time label would all show the first one's data.
+            idx: i,
             time: new Date(res.created_at).toLocaleTimeString(),
             datetime: new Date(res.created_at).toLocaleString(),
             seq: sequenceNumber,
@@ -52,7 +56,7 @@ export default function AmmoniaSuccess({pageItems,results,handleBack,handleRefre
             <ResponsiveContainer width="105%" height="105%">
                 <ComposedChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="time" tick={{ fontSize: 15 }} tickMargin={5}/>
+                <XAxis dataKey="idx" tickFormatter={(i) => chartData[i]?.time} tick={{ fontSize: 15 }} tickMargin={5}/>
                 {/* Left axis for sequence numbers */}
                 <YAxis yAxisId="left" orientation="left" tick={{ fontSize: 15 }} tickFormatter={(v) => v} />
                 <YAxis

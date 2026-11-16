@@ -128,8 +128,9 @@ const show = (v) => v ?? "-";
 
 export default function VibrationSuccess({pageItems,results,handleBack,handleRefresh}){
     const chartData = pageItems
-    .map((res) => ({
+    .map((res, i) => ({
         ...parseVibrationReading(res),
+        idx: i, // unique x-axis key: Recharts' tooltip matches the first point with the same x value, so same-second packets would share one tooltip
         time: new Date(res.created_at).toLocaleTimeString(),
         datetime: new Date(res.created_at).toLocaleString(),
     }))
@@ -164,7 +165,7 @@ export default function VibrationSuccess({pageItems,results,handleBack,handleRef
             <ResponsiveContainer width="105%" height="105%">
                 <ComposedChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="time" tick={{ fontSize: 15 }} tickMargin={5}/>
+                <XAxis dataKey="idx" tickFormatter={(i) => chartData[i]?.time} tick={{ fontSize: 15 }} tickMargin={5}/>
                 {/* Left axis for sequence numbers */}
                 <YAxis yAxisId="left" orientation="left" tick={{ fontSize: 15 }} tickFormatter={(v) => v} />
                 {/* Right axis for velocity RMS (mm/s) - the standard machinery vibration severity metric, shared across all three axes */}

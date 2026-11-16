@@ -21,7 +21,7 @@ export default function BinSuccess({pageItems,results,handleBack,handleRefresh})
     };
 
     const chartData = pageItems
-    .map((res) => {
+    .map((res, i) => {
         const userAgent = res.user_agent;
         const payloadLast = res.payload?.split(":")[res.payload.split(":").length - 1] || "";
         let sequenceNumber = parseInt(payloadLast?.slice(17, -18), 16) || 0;
@@ -40,6 +40,7 @@ export default function BinSuccess({pageItems,results,handleBack,handleRefresh})
         
         return {
             datetime: new Date(res.created_at).toLocaleString(),
+            idx: i, // unique x-axis key: Recharts' tooltip matches the first point with the same x value, so same-second packets would share one tooltip
             time: new Date(res.created_at).toLocaleTimeString(),
             seq: sequenceNumber,
             site: res.site_name,
@@ -73,7 +74,7 @@ export default function BinSuccess({pageItems,results,handleBack,handleRefresh})
             <ResponsiveContainer width="105%" height="105%">
                 <ComposedChart data={chartData} margin={{top:10}}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="time" tick={{ fontSize: 15 }} tickMargin={5}/>
+                <XAxis dataKey="idx" tickFormatter={(i) => chartData[i]?.time} tick={{ fontSize: 15 }} tickMargin={5}/>
                 <YAxis yAxisId="left" orientation="left" tick={{ fontSize: 15 }} tickFormatter={(v) => v}/>
                 <YAxis
                     yAxisId="right"

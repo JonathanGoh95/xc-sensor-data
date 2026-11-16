@@ -19,7 +19,7 @@ export default function PeopleMOKOSuccess({pageItems,results,handleBack,handleRe
     };
     
     const chartData = pageItems
-    .map((res) => {
+    .map((res, i) => {
         const devEUI = res.payload?.end_device_ids?.dev_eui;
         const devAddr = res.payload?.end_device_ids?.dev_addr;
         const sequenceNumber = res.payload?.uplink_message?.f_cnt || 0;
@@ -33,6 +33,7 @@ export default function PeopleMOKOSuccess({pageItems,results,handleBack,handleRe
             devEUI,
             devAddr,
             gateway_eui: res.payload?.uplink_message?.rx_metadata?.[0]?.gateway_ids?.eui,
+            idx: i, // unique x-axis key: Recharts' tooltip matches the first point with the same x value, so same-second packets would share one tooltip
             time: new Date(res.created_at).toLocaleTimeString(),
             datetime: new Date(res.created_at).toLocaleString(),
             seq: sequenceNumber,
@@ -63,7 +64,7 @@ export default function PeopleMOKOSuccess({pageItems,results,handleBack,handleRe
             <ResponsiveContainer width="105%" height="105%">
                 <ComposedChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="time" tick={{ fontSize: 15 }} tickMargin={5}/>
+                <XAxis dataKey="idx" tickFormatter={(i) => chartData[i]?.time} tick={{ fontSize: 15 }} tickMargin={5}/>
                 {/* Left axis for sequence numbers */}
                 <YAxis yAxisId="left" orientation="left" tick={{ fontSize: 15 }} tickFormatter={(v) => v} />
                 <YAxis

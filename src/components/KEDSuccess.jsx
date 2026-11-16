@@ -13,7 +13,7 @@ import {
 
 export default function KEDSuccess({pageItems,results,handleBack,handleRefresh}){
     const chartData = pageItems
-    .map((res) => {
+    .map((res, i) => {
         const payloadLast = res.payload?.split(":")[res.payload.split(":").length - 1] || "";
         const sequenceNumber = parseInt(payloadLast?.slice(17, -18), 16) || 0;
         const reference = parseInt(payloadLast?.slice(27, -10),16) || 0;
@@ -21,6 +21,7 @@ export default function KEDSuccess({pageItems,results,handleBack,handleRefresh})
         const testRaw = parseInt(payloadLast?.slice(39, -2),16) || 0;
         
         return {
+            idx: i, // unique x-axis key: Recharts' tooltip matches the first point with the same x value, so same-second packets would share one tooltip
             time: new Date(res.created_at).toLocaleTimeString(),
             datetime: new Date(res.created_at).toLocaleString(),
             seq: sequenceNumber,
@@ -53,7 +54,7 @@ export default function KEDSuccess({pageItems,results,handleBack,handleRefresh})
             <ResponsiveContainer width="105%" height="105%">
                 <ComposedChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="time" tick={{ fontSize: 15 }} />
+                <XAxis dataKey="idx" tickFormatter={(i) => chartData[i]?.time} tick={{ fontSize: 15 }} />
                 {/* Left axis for sequence numbers */}
                 <YAxis yAxisId="left" orientation="left" tick={{ fontSize: 15 }} tickFormatter={(v) => v} />
                 <YAxis

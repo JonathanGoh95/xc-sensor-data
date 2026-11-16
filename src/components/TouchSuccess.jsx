@@ -26,7 +26,7 @@ export default function TouchSuccess({pageItems,results,handleBack,handleRefresh
     };
 
     const chartData = pageItems
-    .map((res) => {
+    .map((res, i) => {
         const payloadLast = res.payload?.split(":")[res.payload.split(":").length - 1] || "";
         const sequenceNumber = parseInt(payloadLast?.slice(17, -8), 16) || 0;
         const ratingRaw = parseInt(payloadLast?.slice(25, -6),16) || 0;
@@ -67,6 +67,7 @@ export default function TouchSuccess({pageItems,results,handleBack,handleRefresh
         mode = (modeRaw === 0) ? 'Operational' : (modeRaw === 255) ? 'Testing' : 'Abnormal';
 
         return {
+            idx: i, // unique x-axis key: Recharts' tooltip matches the first point with the same x value, so same-second packets would share one tooltip
             time: new Date(res.created_at).toLocaleTimeString(),
             datetime: new Date(res.created_at).toLocaleString(),
             seq: sequenceNumber,
@@ -156,7 +157,7 @@ export default function TouchSuccess({pageItems,results,handleBack,handleRefresh
             <ResponsiveContainer width="105%" height="105%">
                 <ComposedChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="time" tick={{ fontSize: 15 }} tickMargin={5}/>
+                <XAxis dataKey="idx" tickFormatter={(i) => chartData[i]?.time} tick={{ fontSize: 15 }} tickMargin={5}/>
                 {/* Left axis for sequence numbers */}
                 <YAxis yAxisId="left" orientation="left" tick={{ fontSize: 15 }} tickFormatter={(v) => v}/>
                 <YAxis
