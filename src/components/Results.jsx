@@ -10,6 +10,7 @@ import BinSuccess from "./BinSuccess"
 import PacketSuccess from "./PacketSuccess"
 // import KEDSuccess from "./KEDSuccess"
 import PeopleSuccess from "./PeopleSuccess"
+import CrowdSuccess from "./CrowdSuccess"
 import PeopleMOKOSuccess from "./PeopleMOKOSuccess"
 import VibrationSuccess from "./VibrationSuccess"
 import Pagination from "./Pagination"
@@ -142,6 +143,8 @@ export default function Results(){
                         <LightSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "people" ?
                         <PeopleSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
+                        sensorType === "crowd" ?
+                        <CrowdSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "peopleMOKO" ?
                         <PeopleMOKOSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "vibration" ?
