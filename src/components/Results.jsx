@@ -24,6 +24,7 @@ import LeakSuccess from "./LeakSuccess"
 import AmmoniaSuccess from "./AmmoniaSuccess"
 import IAQSuccess from "./IAQSuccess"
 import TouchSuccess from "./TouchSuccess"
+import EnergySuccess from "./EnergySuccess"
 
 // Sensor types whose data comes from the LoRaWAN endpoint (apiService.apiLORAWAN).
 // Everything not listed here uses the default sensor-data endpoint (apiService.api).
@@ -167,6 +168,8 @@ export default function Results(){
                         <IAQSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "touch" ?
                         <TouchSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
+                        sensorType === "energy" ?
+                        <EnergySuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         <NoResults handleBack={handleBack}/>
                     ) : (
                         <NoResults handleBack={handleBack}/>

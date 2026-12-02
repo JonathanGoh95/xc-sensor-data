@@ -19,6 +19,7 @@ export default function Search({handleSubmit,setQuery,queryID,setQueryID,sensorT
         else if (sensorType === 'iaq') setQuery(import.meta.env.VITE_IAQ)
         else if (sensorType === 'touch') setQuery(import.meta.env.VITE_TOUCH)
         else if (sensorType === 'vibration') setQuery(import.meta.env.VITE_VIBRATION)
+        else if (sensorType === 'energy') setQuery(import.meta.env.VITE_ENERGY)
         else setQuery('')
     }, [sensorType, setQuery])
 
@@ -30,6 +31,7 @@ export default function Search({handleSubmit,setQuery,queryID,setQueryID,sensorT
                     <option value="pkt">Packet Sender</option>
                     <option value="vibration">Vibration Sensor (LoRaWAN)</option>
                     <option value="peopleMOKO">People Counter (LoRaWAN)</option>
+                    <option value="energy">Energy Monitor</option>
                     <option value="dwt">DWT Sensor</option>
                     <option value="bin">Bin Sensor</option>
                     {/* <option value="ked">KED Sensor</option> */}
