@@ -12,7 +12,8 @@ import {
 } from "recharts";
 
 // Decoder for the XC Energy Monitor's LoRa (point-to-point) frames, as built by the
-// Power-Meter firmware (src/legacypayload.h, src/heartbeat.h, src/selfreport.h).
+// Energy-Monitor-Heltec-KinCony-ESP32 firmware (src/legacypayload.h, src/heartbeat.h,
+// src/selfreport.h).
 // The gateway forwards each packet as hex in payload_raw. All fields are big-endian;
 // offsets below are hex-character positions.
 //
