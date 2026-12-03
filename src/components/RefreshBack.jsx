@@ -20,7 +20,7 @@ export default function RefreshBack({results,handleBack,handleRefresh}){
                         <button
                             onClick={()=>setAutoRefresh(!autoRefresh)}
                             title={autoRefresh ? `Refreshing every ${refreshInterval}s` : "Start auto refresh"}
-                            className={`${btn} ${autoRefresh ? "border-red-500 text-red-600" : "border-green-600 text-green-700"}`}>
+                            className={`${btn} ${autoRefresh ? "border-red-500 text-red-600 dark:border-red-400 dark:text-red-400" : "border-green-600 text-green-700 dark:border-green-500 dark:text-green-400"}`}>
                             {autoRefresh ? "Stop Auto" : "Auto Refresh"}
                         </button>
                         <select
@@ -37,7 +37,7 @@ export default function RefreshBack({results,handleBack,handleRefresh}){
                 ) : null}
             </div>
             {hasResults && (autoRefresh || lastUpdated) ? (
-                <div className="flex items-center justify-center gap-2 text-xs md:text-base text-gray-500 mt-1">
+                <div className="flex items-center justify-center gap-2 text-xs md:text-base text-gray-500 dark:text-gray-400 mt-1">
                     <span className={`inline-block w-2 h-2 rounded-full shrink-0 ${refreshing ? "bg-green-500 animate-ping" : autoRefresh ? "bg-green-500" : "bg-gray-400"}`}></span>
                     <span>
                         {refreshing ? "Refreshing…" : lastUpdated ? `Updated ${lastUpdated.toLocaleTimeString()}` : "Auto refresh on"}

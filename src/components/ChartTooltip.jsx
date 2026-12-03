@@ -18,7 +18,7 @@ export default function ChartTooltip({ active, payload, fields }) {
     if (!active || !payload?.length) return null;
     const p = payload[0].payload;
     return (
-        <div className="bg-white border p-2 text-sm shadow">
+        <div className="bg-white dark:bg-gray-800 border p-2 text-sm shadow">
             {fields.map(({ key, label, bold, format, header }, i) =>
                 header ? (
                     <div key={`header-${header}-${i}`}><b>{header}:</b></div>

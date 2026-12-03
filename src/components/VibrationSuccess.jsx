@@ -200,7 +200,7 @@ export default function VibrationSuccess({pageItems,results,handleBack,handleRef
                             {rows(axisFields("X"))}
                             {rows(axisFields("Y"))}
                             {rows(axisFields("Z"))}
-                            {r.error && <p className="text-red-600"><span className="font-bold">Decode Error:</span> {r.error}</p>}
+                            {r.error && <p className="text-red-600 dark:text-red-400"><span className="font-bold">Decode Error:</span> {r.error}</p>}
                         </div>
                     )
                 })}

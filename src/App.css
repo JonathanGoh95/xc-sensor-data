@@ -4,3 +4,25 @@
 @theme {
   --font-hanken: "Hanken Grotesk", sans-serif;
 }
+
+/* dark: utilities follow the "dark" class on <html> (set by ThemeToggle and index.html)
+   instead of the OS setting, so the toggle can override it. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Native controls (select dropdowns, inputs, scrollbars) use their dark styling too. */
+html.dark {
+  color-scheme: dark;
+}
+
+/* Recharts draws axis text and grid lines with fixed light-theme colours (#666 / #ccc)
+   as SVG attributes; CSS overrides those, so every chart adapts without per-chart props. */
+.dark .recharts-cartesian-axis-tick-value {
+  fill: var(--color-gray-300);
+}
+.dark .recharts-cartesian-axis-line,
+.dark .recharts-cartesian-axis-tick-line {
+  stroke: var(--color-gray-500);
+}
+.dark .recharts-cartesian-grid line {
+  stroke: var(--color-gray-700);
+}
