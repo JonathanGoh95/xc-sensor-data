@@ -21,6 +21,8 @@ import WaterflowSuccess from "./WaterflowSuccess"
 import SoilSuccess from "./SoilSuccess"
 import FloatSuccess from "./FloatSuccess"
 import LeakSuccess from "./LeakSuccess"
+import LeakLoRaWANSuccess from "./LeakLoRaWANSuccess"
+import { getLeakUplink } from "../config/leakLoRaWAN"
 import AmmoniaSuccess from "./AmmoniaSuccess"
 import IAQSuccess from "./IAQSuccess"
 import TouchSuccess from "./TouchSuccess"
@@ -30,6 +32,14 @@ import EnergySuccess from "./EnergySuccess"
 // Everything not listed here uses the default sensor-data endpoint (apiService.api).
 // Add a sensor type to this set to route it through the LoRaWAN backend.
 const LORAWAN_SENSORS = new Set(["peopleMOKO"])
+
+// Sensor types that also use the LoRaWAN endpoint, but are looked up by a sensor ID built like the
+// default endpoint's: sensor type (query) + 8 zeroes + 4-character location ID, e.g. 0015000000000001.
+// Each maps to its uplink decoder, which returns null for uplinks without a sensor payload (e.g.
+// MAC-only uplinks with no frm_payload) so those are filtered out before paginating.
+const LORAWAN_SENSOR_ID_DECODERS = {
+    leakLoRaWAN: getLeakUplink,
+}
 
 export default function Results(){
     const [networkType,setNetworkType] = useState('lora')   // LoRa / LoRaWAN radio buttons in Search; kept here so Back returns to the same list
@@ -66,6 +76,8 @@ export default function Results(){
         try {
             const apiData = LORAWAN_SENSORS.has(sensorType)
                 ? await apiService.apiLORAWAN(id)
+                : sensorType in LORAWAN_SENSOR_ID_DECODERS
+                ? await apiService.apiLORAWAN(`${searchQuery}00000000${id}`)
                 : await apiService.api(searchQuery, id);
             setResults(apiData || []);
             setLastUpdated(new Date());
@@ -113,8 +125,11 @@ export default function Results(){
         const rawData = results?.data || []
         // peopleMOKO sends non-heartbeat uplinks (e.g. join/status) alongside people-count
         // heartbeats; only heartbeat packets carry a usable people count, so filter before paginating.
+        const decodeUplink = LORAWAN_SENSOR_ID_DECODERS[sensorType]
         const data = sensorType === "peopleMOKO"
             ? rawData.filter((res) => res.payload?.uplink_message?.decoded_payload?.payloadType === "heartbeat")
+            : decodeUplink
+            ? rawData.filter((res) => decodeUplink(res) !== null)
             : rawData
         const totalPages = Math.max(1, Math.ceil(data.length / PAGE_SIZE))
         const startIndex = (page - 1) * PAGE_SIZE
@@ -163,6 +178,8 @@ export default function Results(){
                         <FloatSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "leak" ?
                         <LeakSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
+                        sensorType === "leakLoRaWAN" ?
+                        <LeakLoRaWANSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "ammonia" ?
                         <AmmoniaSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "iaq" ?

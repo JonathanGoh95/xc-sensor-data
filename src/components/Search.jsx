@@ -31,6 +31,7 @@ const SENSOR_OPTIONS = {
     lorawan: [
         { value: "vibration", label: "Vibration Sensor" },
         { value: "peopleMOKO", label: "People Counter" },
+        { value: "leakLoRaWAN", label: "Leak Sensor" },
     ],
 }
 
@@ -54,7 +55,7 @@ export default function Search({handleSubmit,setQuery,queryID,setQueryID,sensorT
         else if (sensorType === 'water') setQuery(import.meta.env.VITE_WATER)
         else if (sensorType === 'soil') setQuery(import.meta.env.VITE_SOIL)
         else if (sensorType === 'float') setQuery(import.meta.env.VITE_FLOAT)
-        else if (sensorType === 'leak') setQuery(import.meta.env.VITE_LEAK)
+        else if (sensorType === 'leak' || sensorType === 'leakLoRaWAN') setQuery(import.meta.env.VITE_LEAK)
         else if (sensorType === 'ammonia') setQuery(import.meta.env.VITE_AMMONIA)
         else if (sensorType === 'iaq') setQuery(import.meta.env.VITE_IAQ)
         else if (sensorType === 'touch') setQuery(import.meta.env.VITE_TOUCH)
