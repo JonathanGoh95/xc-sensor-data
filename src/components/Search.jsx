@@ -1,6 +1,46 @@
 import { useEffect } from 'react'
 
-export default function Search({handleSubmit,setQuery,queryID,setQueryID,sensorType,setSensorType}){
+const NETWORK_TYPES = [
+    { value: "lora", label: "LoRa" },
+    { value: "lorawan", label: "LoRaWAN" },
+]
+
+// Dropdown choices for each network type. The radio buttons already say which network
+// is listed, so the labels don't need a " (LoRaWAN)" suffix. This only groups the
+// dropdown: which API a sensor is fetched from is decided by LORAWAN_SENSORS in Results.
+const SENSOR_OPTIONS = {
+    lora: [
+        { value: "pkt", label: "Packet Sender" },
+        { value: "energy", label: "Energy Monitor" },
+        { value: "dwt", label: "DWT Sensor" },
+        { value: "bin", label: "Bin Sensor" },
+        // { value: "ked", label: "KED Sensor" },
+        { value: "people", label: "People Counter" },
+        { value: "crowd", label: "Crowd Counter" },
+        { value: "pH", label: "pH Sensor" },
+        { value: "pHChlorine", label: "pH + Chlorine Sensor" },
+        { value: "water", label: "Waterflow Sensor" },
+        { value: "soil", label: "Soil Sensor" },
+        { value: "float", label: "Float Switch Sensor" },
+        { value: "leak", label: "Leak Sensor" },
+        { value: "ammonia", label: "Ammonia Sensor" },
+        { value: "touch", label: "Toilet Panel (Touchscreen)" },
+        { value: "iaq", label: "IAQ Sensor" },
+        { value: "light", label: "Light Sensor" },
+    ],
+    lorawan: [
+        { value: "vibration", label: "Vibration Sensor" },
+        { value: "peopleMOKO", label: "People Counter" },
+    ],
+}
+
+export default function Search({handleSubmit,setQuery,queryID,setQueryID,sensorType,setSensorType,networkType,setNetworkType}){
+    // The selected sensor belongs to the old network's list, so clear it on a switch.
+    const handleNetworkChange = (value) => {
+        setNetworkType(value)
+        setSensorType('')
+    }
+
     useEffect(() => {
         if (sensorType === 'dwt') setQuery(import.meta.env.VITE_DWT)
         else if (sensorType === 'bin') setQuery(import.meta.env.VITE_BIN)
@@ -25,28 +65,32 @@ export default function Search({handleSubmit,setQuery,queryID,setQueryID,sensorT
 
     return(
             <form className="flex flex-col items-center justify-center gap-4 mt-6 px-4 md:px-0" onSubmit={handleSubmit}>
+                <fieldset className="flex items-center justify-center gap-6 md:gap-8">
+                    <legend className="sr-only">Network Type</legend>
+                    {NETWORK_TYPES.map(({ value, label }) => (
+                        <label key={value} className="flex items-center gap-2 font-bold text-xl md:text-2xl hover:cursor-pointer">
+                            {/* Custom-drawn radio: an outline in the text colour, and when checked an orange
+                                dot inside it (the inset shadow, in the page background colour, makes the gap). */}
+                            <input
+                                type="radio"
+                                name="networkType"
+                                value={value}
+                                checked={networkType === value}
+                                onChange={() => handleNetworkChange(value)}
+                                className="appearance-none shrink-0 w-5 h-5 md:w-6 md:h-6 rounded-full border-2 border-current hover:cursor-pointer
+                                           checked:bg-orange-500 checked:shadow-[inset_0_0_0_3px_var(--color-gray-400)] dark:checked:shadow-[inset_0_0_0_3px_var(--color-gray-900)]
+                                           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
+                            />
+                            {label}
+                        </label>
+                    ))}
+                </fieldset>
                 <label className="font-bold italic text-xl md:text-2xl">Select Sensor Type: </label>
                 <select className="text-xl md:text-2xl border-2 rounded-lg p-1 px-2 hover:cursor-pointer text-center" name="sensorType" defaultValue={sensorType} value={sensorType} onChange={({target})=>setSensorType(target.value)} required>
                     <option value="" disabled hidden>Select Sensor</option>
-                    <option value="pkt">Packet Sender</option>
-                    <option value="vibration">Vibration Sensor (LoRaWAN)</option>
-                    <option value="peopleMOKO">People Counter (LoRaWAN)</option>
-                    <option value="energy">Energy Monitor</option>
-                    <option value="dwt">DWT Sensor</option>
-                    <option value="bin">Bin Sensor</option>
-                    {/* <option value="ked">KED Sensor</option> */}
-                    <option value="people">People Counter</option>
-                    <option value="crowd">Crowd Counter</option>
-                    <option value="pH">pH Sensor</option>
-                    <option value="pHChlorine">pH + Chlorine Sensor</option>
-                    <option value="water">Waterflow Sensor</option>
-                    <option value="soil">Soil Sensor</option>
-                    <option value="float">Float Switch Sensor</option>
-                    <option value="leak">Leak Sensor</option>
-                    <option value="ammonia">Ammonia Sensor</option>
-                    <option value="touch">Toilet Panel (Touchscreen)</option>
-                    <option value="iaq">IAQ Sensor</option>
-                    <option value="light">Light Sensor</option>
+                    {SENSOR_OPTIONS[networkType].map(({ value, label }) => (
+                        <option key={value} value={value}>{label}</option>
+                    ))}
                 </select>
                 {sensorType !== "" && <label className="font-bold italic text-xl md:text-2xl">Enter Location ID: </label>}
                 {sensorType !== "" && <input className="border-2 text-lg md:text-2xl rounded-lg w-auto text-center" value={queryID} type='text' placeholder='Location ID' onChange={({target})=>setQueryID((target.value))} maxLength={4} required></input>}

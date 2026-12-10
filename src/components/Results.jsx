@@ -32,6 +32,7 @@ import EnergySuccess from "./EnergySuccess"
 const LORAWAN_SENSORS = new Set(["peopleMOKO"])
 
 export default function Results(){
+    const [networkType,setNetworkType] = useState('lora')   // LoRa / LoRaWAN radio buttons in Search; kept here so Back returns to the same list
     const [sensorType,setSensorType] = useState('')
     const [query,setQuery] = useState('')
     const [queryID,setQueryID] = useState('')
@@ -107,7 +108,7 @@ export default function Results(){
     }, [searched, autoRefresh, refreshInterval, query, queryID, fetchResults])
 
     if (!searched){
-        return <Search handleSubmit={handleSubmit} setQuery={setQuery} queryID={queryID} setQueryID={setQueryID} sensorType={sensorType} setSensorType={setSensorType}/>
+        return <Search handleSubmit={handleSubmit} setQuery={setQuery} queryID={queryID} setQueryID={setQueryID} sensorType={sensorType} setSensorType={setSensorType} networkType={networkType} setNetworkType={setNetworkType}/>
     } else{
         const rawData = results?.data || []
         // peopleMOKO sends non-heartbeat uplinks (e.g. join/status) alongside people-count
