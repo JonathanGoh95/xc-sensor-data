@@ -32,6 +32,7 @@ const SENSOR_OPTIONS = {
         { value: "vibration", label: "Vibration Sensor" },
         { value: "peopleMOKO", label: "People Counter" },
         { value: "leakLoRaWAN", label: "Leak Sensor" },
+        { value: "dwtLoRaWAN", label: "DWT Sensor" },
     ],
 }
 
@@ -43,7 +44,7 @@ export default function Search({handleSubmit,setQuery,queryID,setQueryID,sensorT
     }
 
     useEffect(() => {
-        if (sensorType === 'dwt') setQuery(import.meta.env.VITE_DWT)
+        if (sensorType === 'dwt' || sensorType === 'dwtLoRaWAN') setQuery(import.meta.env.VITE_DWT)
         else if (sensorType === 'bin') setQuery(import.meta.env.VITE_BIN)
         else if (sensorType === 'ked') setQuery(import.meta.env.VITE_KED)
         else if (sensorType === 'light') setQuery(import.meta.env.VITE_LIGHT)

@@ -23,6 +23,8 @@ import FloatSuccess from "./FloatSuccess"
 import LeakSuccess from "./LeakSuccess"
 import LeakLoRaWANSuccess from "./LeakLoRaWANSuccess"
 import { getLeakUplink } from "../config/leakLoRaWAN"
+import DWTLoRaWANSuccess from "./DWTLoRaWANSuccess"
+import { getDwtUplink } from "../config/dwtLoRaWAN"
 import AmmoniaSuccess from "./AmmoniaSuccess"
 import IAQSuccess from "./IAQSuccess"
 import TouchSuccess from "./TouchSuccess"
@@ -39,6 +41,7 @@ const LORAWAN_SENSORS = new Set(["peopleMOKO"])
 // MAC-only uplinks with no frm_payload) so those are filtered out before paginating.
 const LORAWAN_SENSOR_ID_DECODERS = {
     leakLoRaWAN: getLeakUplink,
+    dwtLoRaWAN: getDwtUplink,
 }
 
 export default function Results(){
@@ -152,6 +155,8 @@ export default function Results(){
                         <PacketSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "dwt" ? 
                         <DWTSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
+                        sensorType === "dwtLoRaWAN" ?
+                        <DWTLoRaWANSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "bin" ?
                         <BinSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         // sensorType === "ked" ?
