@@ -86,12 +86,22 @@ export default function Search({handleSubmit,setQuery,queryID,setQueryID,sensorT
                     ))}
                 </fieldset>
                 <label className="font-bold italic text-xl md:text-2xl">Select Sensor Type: </label>
-                <select className="text-xl md:text-2xl border-2 rounded-lg p-1 px-2 hover:cursor-pointer text-center" name="sensorType" defaultValue={sensorType} value={sensorType} onChange={({target})=>setSensorType(target.value)} required>
-                    <option value="" disabled hidden>Select Sensor</option>
-                    {SENSOR_OPTIONS[networkType].map(({ value, label }) => (
-                        <option key={value} value={value}>{label}</option>
-                    ))}
-                </select>
+                {/* Both dropdowns share one grid cell. The invisible one holds the LoRa options so the cell
+                    always takes the LoRa dropdown's width, and the real one stretches to fill it - so
+                    the LoRaWAN dropdown is the same width as the LoRa one instead of shrinking. */}
+                <div className="grid">
+                    <select aria-hidden="true" tabIndex={-1} disabled className="invisible col-start-1 row-start-1 text-xl md:text-2xl border-2 rounded-lg p-1 px-2">
+                        {SENSOR_OPTIONS.lora.map(({ value, label }) => (
+                            <option key={value}>{label}</option>
+                        ))}
+                    </select>
+                    <select className="col-start-1 row-start-1 w-full text-xl md:text-2xl border-2 rounded-lg p-1 px-2 hover:cursor-pointer text-center" name="sensorType" defaultValue={sensorType} value={sensorType} onChange={({target})=>setSensorType(target.value)} required>
+                        <option value="" disabled hidden>Select Sensor</option>
+                        {SENSOR_OPTIONS[networkType].map(({ value, label }) => (
+                            <option key={value} value={value}>{label}</option>
+                        ))}
+                    </select>
+                </div>
                 {sensorType !== "" && <label className="font-bold italic text-xl md:text-2xl">Enter Location ID: </label>}
                 {sensorType !== "" && <input className="border-2 text-lg md:text-2xl rounded-lg w-auto text-center" value={queryID} type='text' placeholder='Location ID' onChange={({target})=>setQueryID((target.value))} maxLength={4} required></input>}
                 <button className="border-2 text-lg md:text-2xl rounded-lg pt-2 pb-2 pl-5 pr-5 cursor-pointer italic w-auto hover:cursor-pointer" type="submit">Search</button>
