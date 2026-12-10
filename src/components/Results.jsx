@@ -29,6 +29,8 @@ import AmmoniaSuccess from "./AmmoniaSuccess"
 import IAQSuccess from "./IAQSuccess"
 import TouchSuccess from "./TouchSuccess"
 import EnergySuccess from "./EnergySuccess"
+import EnergyLoRaWANSuccess from "./EnergyLoRaWANSuccess"
+import { getEnergyUplink } from "../config/energyLoRaWAN"
 
 // Sensor types whose data comes from the LoRaWAN endpoint (apiService.apiLORAWAN).
 // Everything not listed here uses the default sensor-data endpoint (apiService.api).
@@ -42,6 +44,7 @@ const LORAWAN_SENSORS = new Set(["peopleMOKO"])
 const LORAWAN_SENSOR_ID_DECODERS = {
     leakLoRaWAN: getLeakUplink,
     dwtLoRaWAN: getDwtUplink,
+    energyLoRaWAN: getEnergyUplink,
 }
 
 export default function Results(){
@@ -193,6 +196,8 @@ export default function Results(){
                         <TouchSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "energy" ?
                         <EnergySuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
+                        sensorType === "energyLoRaWAN" ?
+                        <EnergyLoRaWANSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         <NoResults handleBack={handleBack}/>
                     ) : (
                         <NoResults handleBack={handleBack}/>

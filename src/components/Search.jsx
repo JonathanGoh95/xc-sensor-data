@@ -33,6 +33,7 @@ const SENSOR_OPTIONS = {
         { value: "peopleMOKO", label: "People Counter" },
         { value: "leakLoRaWAN", label: "Leak Sensor" },
         { value: "dwtLoRaWAN", label: "DWT Sensor" },
+        { value: "energyLoRaWAN", label: "Energy Monitor" },
     ],
 }
 
@@ -61,7 +62,7 @@ export default function Search({handleSubmit,setQuery,queryID,setQueryID,sensorT
         else if (sensorType === 'iaq') setQuery(import.meta.env.VITE_IAQ)
         else if (sensorType === 'touch') setQuery(import.meta.env.VITE_TOUCH)
         else if (sensorType === 'vibration') setQuery(import.meta.env.VITE_VIBRATION)
-        else if (sensorType === 'energy') setQuery(import.meta.env.VITE_ENERGY)
+        else if (sensorType === 'energy' || sensorType === 'energyLoRaWAN') setQuery(import.meta.env.VITE_ENERGY)
         else setQuery('')
     }, [sensorType, setQuery])
 
