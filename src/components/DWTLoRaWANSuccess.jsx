@@ -1,6 +1,7 @@
 import RefreshBack from "./RefreshBack";
 import ChartTooltip from "./ChartTooltip";
 import { getDwtUplink, CONDITION } from "../config/dwtLoRaWAN";
+import { lorawanMeta } from "../config/lorawanRecord";
 import {
     ResponsiveContainer,
     ComposedChart,
@@ -17,13 +18,8 @@ export default function DWTLoRaWANSuccess({pageItems,results,handleBack,handleRe
     .map((res, i) => {
         const dwt = getDwtUplink(res);
         return {
-            sensorID: res.payload?.end_device_ids?.device_id?.slice(4).toUpperCase() || '',
-            devAddr: res.payload?.end_device_ids?.dev_addr,
-            gateway_eui: res.payload?.uplink_message?.rx_metadata?.[0]?.gateway_ids?.eui,
+            ...lorawanMeta(res),
             idx: i, // unique x-axis key: Recharts' tooltip matches the first point with the same x value, so same-second packets would share one tooltip
-            time: new Date(res.created_at).toLocaleTimeString(),
-            datetime: new Date(res.created_at).toLocaleString(),
-            seq: res.payload?.uplink_message?.f_cnt || 0,
             highSensor: dwt.highSensor,
             lowSensor: dwt.lowSensor,
             alert: dwt.alert,
@@ -34,9 +30,10 @@ export default function DWTLoRaWANSuccess({pageItems,results,handleBack,handleRe
 
     const TOOLTIP_FIELDS = [
         { key: "datetime", bold: true },
-        { key: "sensorID", label: "Sensor ID" },
-        { key: "devAddr", label: "Device Address" },
-        { key: "gateway_eui", label: "Gateway EUI" },
+        { key: "devEui", label: "Sensor ID" },
+        { key: "gatewayEui", label: "Gateway EUI" },
+        { key: "signal", label: "Signal" },
+        { key: "site", label: "Site" },
         { key: "seq", label: "Sequence Number" },
         { key: "highSensor", label: "High Sensor" },
         { key: "lowSensor", label: "Low Sensor" },
@@ -76,16 +73,15 @@ export default function DWTLoRaWANSuccess({pageItems,results,handleBack,handleRe
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full md:w-4/5 justify-items-center px-4 md:px-0 py-0 md:py-4">
                 {pageItems.map((res) => {
                     const dwt = getDwtUplink(res);
-                    const sequenceNumber = res.payload?.uplink_message?.f_cnt || 0;
-                    const sensorID = res.payload?.end_device_ids?.device_id?.slice(4).toUpperCase() || '';
+                    const m = lorawanMeta(res);
                     return (
                         <div key={res.id} className="flex flex-col justify-center border-2 gap-2 p-3 md:p-2 text-center w-full rounded-md text-sm md:text-xl">
-                            <p><span className="font-bold">Sensor ID:</span> {sensorID}</p>
-                            <p><span className="font-bold">Device Address:</span> {res.payload?.end_device_ids?.dev_addr}</p>
-                            <p><span className="font-bold">Gateway EUI:</span> {res.payload?.uplink_message?.rx_metadata?.[0]?.gateway_ids?.eui}</p>
-                            <p><span className="font-bold">Created At:</span> {new Date(res.created_at).toLocaleString()}</p>
-                            <p><span className="font-bold">Received At:</span> {new Date(res.payload?.received_at).toLocaleString()}</p>
-                            <p><span className="font-bold">Sequence Number:</span> {sequenceNumber}</p>
+                            <p><span className="font-bold">Sensor ID:</span> {m.devEui}</p>
+                            <p><span className="font-bold">Gateway EUI:</span> {m.gatewayEui}</p>
+                            <p><span className="font-bold">Signal:</span> {m.signal}</p>
+                            <p><span className="font-bold">Site:</span> {m.site}</p>
+                            <p><span className="font-bold">Received At:</span> {m.datetime}</p>
+                            <p><span className="font-bold">Sequence Number:</span> {m.seq}</p>
                             <p><span className="font-bold">High Sensor:</span> {dwt.highSensor}</p>
                             <p><span className="font-bold">Low Sensor:</span> {dwt.lowSensor}</p>
                             <p><span className="font-bold">Water Level:</span> {dwt.condition}</p>

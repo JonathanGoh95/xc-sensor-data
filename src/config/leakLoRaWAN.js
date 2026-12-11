@@ -9,6 +9,8 @@
 //   [5..6] cable resistance RAW (divide by the unit resistance for the cable length in meters)
 //   [7..8] unit cable resistance, ohm/m x 10
 
+import { payloadBytes } from "./lorawanRecord"
+
 const EXPECTED_LEN = 9
 const MSG_TYPES = { 0: "boot", 1: "heartbeat", 2: "alert", 3: "cleared", 4: "manual" }
 const STATUSES = { 0: "normal", 1: "cable_disconnection", 2: "leak", 3: "leak_and_disconnection" }
@@ -37,16 +39,10 @@ function decodeLeakBytes(b) {
 }
 
 // Decoded leak data for one LoRaWAN record. Uses TTN's decoded_payload when the formatter is
-// installed, otherwise decodes frm_payload (base64) here. Returns null for uplinks without a
-// leak payload (e.g. MAC-only uplinks with no frm_payload) so they can be filtered out.
+// installed, otherwise decodes frm_payload_hex here. Returns null for uplinks without a leak
+// payload (e.g. MAC-only uplinks) so they can be filtered out.
 export function getLeakUplink(res) {
-    const uplink = res.payload?.uplink_message
-    if (!uplink) return null
-    if (uplink.decoded_payload?.status_code !== undefined) return uplink.decoded_payload
-    if (!uplink.frm_payload) return null
-    try {
-        return decodeLeakBytes(Uint8Array.from(atob(uplink.frm_payload), (c) => c.charCodeAt(0)))
-    } catch {
-        return null
-    }
+    if (res.decoded_payload?.status_code !== undefined) return res.decoded_payload
+    const bytes = payloadBytes(res)
+    return bytes && decodeLeakBytes(bytes)
 }

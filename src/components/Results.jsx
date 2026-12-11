@@ -133,7 +133,7 @@ export default function Results(){
         // heartbeats; only heartbeat packets carry a usable people count, so filter before paginating.
         const decodeUplink = LORAWAN_SENSOR_ID_DECODERS[sensorType]
         const data = sensorType === "peopleMOKO"
-            ? rawData.filter((res) => res.payload?.uplink_message?.decoded_payload?.payloadType === "heartbeat")
+            ? rawData.filter((res) => res.decoded_payload?.payloadType === "heartbeat")
             : decodeUplink
             ? rawData.filter((res) => decodeUplink(res) !== null)
             : rawData

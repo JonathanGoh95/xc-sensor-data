@@ -1,6 +1,7 @@
 import RefreshBack from "./RefreshBack";
 import ChartTooltip from "./ChartTooltip";
 import { getEnergyUplink } from "../config/energyLoRaWAN";
+import { lorawanMeta } from "../config/lorawanRecord";
 import {
     ResponsiveContainer,
     ComposedChart,
@@ -36,10 +37,7 @@ function phaseText(values, phases, unit) {
 function parseEnergyReading(res) {
     const e = getEnergyUplink(res);
     const base = {
-        sensorID: res.payload?.end_device_ids?.device_id?.slice(4).toUpperCase() || '',
-        devAddr: res.payload?.end_device_ids?.dev_addr,
-        gateway_eui: res.payload?.uplink_message?.rx_metadata?.[0]?.gateway_ids?.eui,
-        seq: res.payload?.uplink_message?.f_cnt || 0,
+        ...lorawanMeta(res),
         online: onlineText(e.meter_count, e.offline_meters),
     };
 
@@ -81,8 +79,6 @@ export default function EnergyLoRaWANSuccess({pageItems,results,handleBack,handl
             // a single meter's reading and the meters' totals aren't comparable with each other.
             ...(reading.frame === "meter" ? { [`kwh_${reading.slaveId}`]: reading.kwh } : {}),
             idx: i, // unique x-axis key: Recharts' tooltip matches the first point with the same x value, so same-second packets would share one tooltip
-            time: new Date(res.created_at).toLocaleTimeString(),
-            datetime: new Date(res.created_at).toLocaleString(),
         };
     })
 
@@ -90,9 +86,10 @@ export default function EnergyLoRaWANSuccess({pageItems,results,handleBack,handl
 
     const TOOLTIP_FIELDS = [
         { key: "datetime", bold: true },
-        { key: "sensorID", label: "Sensor ID" },
-        { key: "devAddr", label: "Device Address" },
-        { key: "gateway_eui", label: "Gateway EUI" },
+        { key: "devEui", label: "Sensor ID" },
+        { key: "gatewayEui", label: "Gateway EUI" },
+        { key: "signal", label: "Signal" },
+        { key: "site", label: "Site" },
         { key: "seq", label: "Sequence Number" },
         { key: "frameLabel", label: "Frame" },
         { key: "meterLabel", label: "Meter", format: show },
@@ -143,11 +140,11 @@ export default function EnergyLoRaWANSuccess({pageItems,results,handleBack,handl
                     const r = parseEnergyReading(res);
                     return (
                         <div key={res.id} className="flex flex-col justify-center border-2 gap-2 p-3 md:p-2 text-center w-full rounded-md text-sm md:text-xl">
-                            <p><span className="font-bold">Sensor ID:</span> {r.sensorID}</p>
-                            <p><span className="font-bold">Device Address:</span> {r.devAddr}</p>
-                            <p><span className="font-bold">Gateway EUI:</span> {r.gateway_eui}</p>
-                            <p><span className="font-bold">Created At:</span> {new Date(res.created_at).toLocaleString()}</p>
-                            <p><span className="font-bold">Received At:</span> {new Date(res.payload?.received_at).toLocaleString()}</p>
+                            <p><span className="font-bold">Sensor ID:</span> {r.devEui}</p>
+                            <p><span className="font-bold">Gateway EUI:</span> {r.gatewayEui}</p>
+                            <p><span className="font-bold">Signal:</span> {r.signal}</p>
+                            <p><span className="font-bold">Site:</span> {r.site}</p>
+                            <p><span className="font-bold">Received At:</span> {r.datetime}</p>
                             <p><span className="font-bold">Sequence Number:</span> {r.seq}</p>
                             <p><span className="font-bold">Frame:</span> {r.frameLabel}</p>
                             {r.frame === "meter" && (

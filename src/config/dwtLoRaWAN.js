@@ -4,6 +4,8 @@
 //   Version 0x01 (4 bytes): the same without the condition, from earlier firmware;
 //                           the condition is worked out from the two statuses
 
+import { payloadBytes } from "./lorawanRecord"
+
 const LEVEL = { 0x00: "Normal", 0xff: "Abnormal" }
 const ALERT = { 0x00: "Anomaly", 0x01: "Cleared", 0xff: "Heartbeat" }
 export const CONDITION = {
@@ -33,16 +35,10 @@ function decodeDwtBytes(b) {
 }
 
 // Decoded DWT data for one LoRaWAN record. Uses TTN's decoded_payload when the formatter is
-// installed, otherwise decodes frm_payload (base64) here. Returns null for uplinks without a
-// DWT payload (e.g. MAC-only uplinks with no frm_payload) so they can be filtered out.
+// installed, otherwise decodes frm_payload_hex here. Returns null for uplinks without a DWT
+// payload (e.g. MAC-only uplinks) so they can be filtered out.
 export function getDwtUplink(res) {
-    const uplink = res.payload?.uplink_message
-    if (!uplink) return null
-    if (uplink.decoded_payload?.conditionCode !== undefined) return uplink.decoded_payload
-    if (!uplink.frm_payload) return null
-    try {
-        return decodeDwtBytes(Uint8Array.from(atob(uplink.frm_payload), (c) => c.charCodeAt(0)))
-    } catch {
-        return null
-    }
+    if (res.decoded_payload?.conditionCode !== undefined) return res.decoded_payload
+    const bytes = payloadBytes(res)
+    return bytes && decodeDwtBytes(bytes)
 }

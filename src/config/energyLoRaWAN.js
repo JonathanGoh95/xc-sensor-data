@@ -10,6 +10,8 @@
 // FPort 2 - heartbeat (5 bytes):
 //   [0] meter_count  [1] online_bitmask  [2..3] uptime_min  [4] reboot_cnt
 
+import { payloadBytes } from "./lorawanRecord"
+
 const METER_TYPES = ["Socomec M13", "Socomec M33", "Wago MID", "DIRIS C-31"]
 
 const u16 = (b, i) => (b[i] << 8) | b[i + 1]
@@ -56,17 +58,10 @@ function decodeEnergyBytes(b, fPort) {
 }
 
 // Decoded Energy Monitor data for one LoRaWAN record. Uses TTN's decoded_payload when the
-// formatter is installed, otherwise decodes frm_payload (base64) here. Returns null for uplinks
-// without an Energy Monitor payload (e.g. MAC-only uplinks with no frm_payload) so they can be
-// filtered out.
+// formatter is installed, otherwise decodes frm_payload_hex here. Returns null for uplinks
+// without an Energy Monitor payload (e.g. MAC-only uplinks) so they can be filtered out.
 export function getEnergyUplink(res) {
-    const uplink = res.payload?.uplink_message
-    if (!uplink) return null
-    if (uplink.decoded_payload?.frame !== undefined) return uplink.decoded_payload
-    if (!uplink.frm_payload) return null
-    try {
-        return decodeEnergyBytes(Uint8Array.from(atob(uplink.frm_payload), (c) => c.charCodeAt(0)), uplink.f_port)
-    } catch {
-        return null
-    }
+    if (res.decoded_payload?.frame !== undefined) return res.decoded_payload
+    const bytes = payloadBytes(res)
+    return bytes && decodeEnergyBytes(bytes, res.f_port)
 }

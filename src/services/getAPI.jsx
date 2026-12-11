@@ -15,7 +15,7 @@ const api = async (sensorID,locationID) => {
 
 const apiLORAWAN = async (sensorID) => {
     try{
-        const query = await axios.get(`${BASE_LORAWAN_URL}/${sensorID}`);
+        const query = await axios.get(`${BASE_LORAWAN_URL}${sensorID}&latest_first=1`); // VITE_LORAWAN_URL ends in "?dev_eui="
         return query.data;
     } catch(err){
         console.log("Error fetching LoRaWAN API Data: ", err);
