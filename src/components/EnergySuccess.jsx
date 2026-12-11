@@ -30,9 +30,26 @@ import {
 //   [26:42] self-report: E1 01 00 00 00 count mask XOR
 //   [42:44] RSSI (99 = no modem)   [44:48] uptime (min)   [48:50] reboot count
 //   [50:52] XOR of [0:50]
+//
+// Monitors in LoRaWAN mode reach this same endpoint through the TTN webhook (user_agent
+// "ttn-webhook" / "lorawan-debug-import"), which stores DevEUI + 00000000 + the compact frame
+// bytes (src/lorapayload.h) instead of rebuilding the legacy frame. These carry no markers or
+// checksums, and the 4-byte counter slot is always 0 (the row's f_cnt is used when present).
+//
+// Compact meter frame, 84 hex chars (DevEUI + 0 + FPort 1 frame):
+//   [0:16]  device ID   [16:24] 00000000   [24:26] Modbus slave ID
+//   [26:38] current L1-L3   [38:50] voltage L1-L3   [50:62] apparent power L1-L3
+//   [62:66] power factor    [66:74] import energy
+//   [74:84] phases type index count mask
+//
+// Compact heartbeat, 34 hex chars (DevEUI + 0 + FPort 2 frame):
+//   [0:16]  device ID   [16:24] 00000000   [24:26] meter count   [26:28] online mask
+//   [28:32] uptime (min)   [32:34] reboot count
 
 const METER_HEX_LEN = 94;
 const HEARTBEAT_HEX_LEN = 52;
+const COMPACT_METER_HEX_LEN = 84;
+const COMPACT_HEARTBEAT_HEX_LEN = 34;
 
 // Mirrors MeterType in the firmware's src/meters.h.
 const METER_MODELS = ["Socomec M13", "Socomec M33", "Wago MID", "DIRIS C-31"];
@@ -43,13 +60,6 @@ const METER_COLOURS = ["#3182CE", "#E53E3E", "#38A169", "#9532A8", "#DD6B20", "#
 const u8 = (hex, i) => parseInt(hex.slice(i, i + 2), 16);
 const u16 = (hex, i) => parseInt(hex.slice(i, i + 4), 16);
 const u32 = (hex, i) => parseInt(hex.slice(i, i + 8), 16);
-
-// True when the byte at hex[to] is the XOR of the bytes in hex[from:to].
-function xorMatches(hex, from, to) {
-    let x = 0;
-    for (let i = from; i < to; i += 2) x ^= u8(hex, i);
-    return x === u8(hex, to);
-}
 
 // Meters are numbered from 1; bit i of the mask is meter i+1.
 function onlineText(count, mask) {
@@ -71,6 +81,31 @@ function phaseText(values, phases, unit) {
     return (phases === 1 ? values.slice(0, 1) : values).map((v) => `${v} ${unit}`).join(" / ");
 }
 
+// Meter fields common to the legacy and compact frames. v: hex offset of the first current
+// value (then 3 currents, 3 voltages, 3 apparent powers, PF, kWh); e: offset of the
+// phases/type/index/count/mask run.
+function meterFields(hex, v, e) {
+    const slaveId = u8(hex, 24);
+    const phases = u8(hex, e);
+    const meterType = u8(hex, e + 2);
+    const slaveIndex = u8(hex, e + 4);
+    const meterCount = u8(hex, e + 6);
+    const mask = u8(hex, e + 8);
+    const values = (from) => [0, 4, 8].map((i) => u16(hex, from + i) / 10);
+    return {
+        frame: "meter",
+        slaveId,
+        meterLabel: `${METER_MODELS[meterType] ?? `Unknown (type ${meterType})`}, Slave ${slaveId} (meter ${slaveIndex} of ${meterCount})`,
+        phases,
+        currentText: phaseText(values(v), phases, "A"),
+        voltageText: phaseText(values(v + 12), phases, "V"),
+        apparentText: phaseText(values(v + 24), phases, "VA"),
+        pf: u16(hex, v + 36) / 100,
+        kwh: u32(hex, v + 40) / 100,
+        online: onlineText(meterCount, mask),
+    };
+}
+
 // Shared by chartData and the per-item card list below so the decoding only lives in one place.
 function parseEnergyReading(res) {
     const hex = typeof res.payload_raw === "string" ? res.payload_raw.toUpperCase() : "";
@@ -80,31 +115,15 @@ function parseEnergyReading(res) {
         site: res.site_name,
         seq: u32(hex, 16) || 0,
     };
+    // Compact frames hold 0 where the sequence number goes; f_cnt is only set on some rows.
+    const compactBase = { ...base, seq: res.f_cnt ?? null };
 
     if (hex.length === METER_HEX_LEN) {
-        const phases = u8(hex, 82);
-        const meterType = u8(hex, 84);
-        const slaveId = u8(hex, 24);
-        const slaveIndex = u8(hex, 86);
-        const meterCount = u8(hex, 88);
-        const current = [28, 32, 36].map((i) => u16(hex, i) / 10);
-        const voltage = [40, 44, 48].map((i) => u16(hex, i) / 10);
-        const apparent = [52, 56, 60].map((i) => u16(hex, i) / 10);
-        return {
-            ...base,
-            frame: "meter",
-            frameLabel: "Meter Reading",
-            valid: xorMatches(hex, 0, 76) && hex.slice(78, 82) === "E101" && xorMatches(hex, 78, 92),
-            slaveId,
-            meterLabel: `${METER_MODELS[meterType] ?? `Unknown (type ${meterType})`}, Slave ${slaveId} (meter ${slaveIndex} of ${meterCount})`,
-            phases,
-            currentText: phaseText(current, phases, "A"),
-            voltageText: phaseText(voltage, phases, "V"),
-            apparentText: phaseText(apparent, phases, "VA"),
-            pf: u16(hex, 64) / 100,
-            kwh: u32(hex, 68) / 100,
-            online: onlineText(meterCount, u8(hex, 90)),
-        };
+        return { ...base, ...meterFields(hex, 28, 82), frameLabel: "Meter Reading" };
+    }
+
+    if (hex.length === COMPACT_METER_HEX_LEN) {
+        return { ...compactBase, ...meterFields(hex, 26, 74), frameLabel: "Meter Reading (LoRaWAN compact)" };
     }
 
     if (hex.length === HEARTBEAT_HEX_LEN) {
@@ -113,7 +132,6 @@ function parseEnergyReading(res) {
             ...base,
             frame: "heartbeat",
             frameLabel: "Heartbeat",
-            valid: hex.slice(24, 30) === "E2E101" && xorMatches(hex, 26, 40) && xorMatches(hex, 0, 50),
             online: onlineText(u8(hex, 36), u8(hex, 38)),
             rssi: rssi === 99 ? "N/A (LoRa, no modem)" : rssi,
             uptime: formatUptime(u16(hex, 44)),
@@ -121,11 +139,22 @@ function parseEnergyReading(res) {
         };
     }
 
+    if (hex.length === COMPACT_HEARTBEAT_HEX_LEN) {
+        return {
+            ...compactBase,
+            frame: "heartbeat",
+            frameLabel: "Heartbeat (LoRaWAN compact)",
+            online: onlineText(u8(hex, 24), u8(hex, 26)),
+            rssi: "N/A (not in LoRaWAN heartbeat)",
+            uptime: formatUptime(u16(hex, 28)),
+            reboots: u8(hex, 32),
+        };
+    }
+
     return {
         ...base,
         frame: "unknown",
         frameLabel: hex ? `Unrecognised (${hex.length} hex chars)` : "No payload",
-        valid: false,
     };
 }
 
@@ -154,7 +183,7 @@ export default function EnergySuccess({pageItems,results,handleBack,handleRefres
         { key: "sensor_id", label: "Sensor ID" },
         { key: "gateway_id", label: "Gateway ID" },
         { key: "site", label: "Site" },
-        { key: "seq", label: "Sequence Number" },
+        { key: "seq", label: "Sequence Number", format: show },
         { key: "frameLabel", label: "Frame" },
         { key: "meterLabel", label: "Meter", format: show },
         { key: "kwh", label: "Energy (kWh)", format: show },
@@ -209,7 +238,7 @@ export default function EnergySuccess({pageItems,results,handleBack,handleRefres
                             <p><span className="font-bold">Created At:</span> {new Date(res.created_at).toLocaleString()}</p>
                             <p><span className="font-bold">Updated At:</span> {new Date(res.updated_at).toLocaleString()}</p>
                             <p><span className="font-bold">Site:</span> {res.site_name} (ID: {res.site_id})</p>
-                            <p><span className="font-bold">Sequence Number:</span> {r.seq}</p>
+                            <p><span className="font-bold">Sequence Number:</span> {show(r.seq)}</p>
                             <p><span className="font-bold">Frame:</span> {r.frameLabel}</p>
                             {r.frame === "meter" && (
                                 <>
@@ -228,9 +257,7 @@ export default function EnergySuccess({pageItems,results,handleBack,handleRefres
                                     <p><span className="font-bold">Signal (RSSI):</span> {r.rssi}</p>
                                 </>
                             )}
-                            {r.frame !== "unknown" && <p><span className="font-bold">Meters Online:</span> {r.online}</p>}
-                            {r.frame !== "unknown" && <p><span className="font-bold">Checksum:</span> {r.valid ? "OK" : "Failed"}</p>}
-                        </div>
+                            {r.frame !== "unknown" && <p><span className="font-bold">Meters Online:</span> {r.online}</p>}                        </div>
                     )
                 })}
             </div>
