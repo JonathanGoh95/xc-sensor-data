@@ -29,11 +29,11 @@ const SENSOR_OPTIONS = {
         { value: "light", label: "Light Sensor" },
     ],
     lorawan: [
+        { value: "energyLoRaWAN", label: "Energy Monitor" },
         { value: "vibration", label: "Vibration Sensor" },
         { value: "peopleMOKO", label: "People Counter" },
         { value: "leakLoRaWAN", label: "Leak Sensor" },
         { value: "dwtLoRaWAN", label: "DWT Sensor" },
-        { value: "energyLoRaWAN", label: "Energy Monitor" },
     ],
 }
 
