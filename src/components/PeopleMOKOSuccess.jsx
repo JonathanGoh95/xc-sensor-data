@@ -1,6 +1,10 @@
 import RefreshBack from "./RefreshBack";
 import ChartTooltip from "./ChartTooltip";
 import { lorawanMeta } from "../config/lorawanRecord";
+import { sensorIdFor } from "../config/deviceIdOverrides";
+
+// XC sensor ID (prefix + 00000000 + entered ID) for a DevEUI, from the deviceIdOverrides table.
+const sensorID = (devEui) => sensorIdFor("peopleMOKO", import.meta.env.VITE_PEOPLE, devEui) ?? "-";
 import {
     ResponsiveContainer,
     ComposedChart,
@@ -28,6 +32,7 @@ export default function PeopleMOKOSuccess({pageItems,results,handleBack,handleRe
         else if (lowBattery === true) statusCode = 1;
         return {
             ...lorawanMeta(res),
+            sensorID: sensorID(res.dev_eui),
             idx: i, // unique x-axis key: Recharts' tooltip matches the first point with the same x value, so same-second packets would share one tooltip
             numPeople,
             lowBattery,
@@ -37,6 +42,7 @@ export default function PeopleMOKOSuccess({pageItems,results,handleBack,handleRe
     
     const TOOLTIP_FIELDS = [
         { key: "datetime", bold: true },
+        { key: "sensorID", label: "Sensor ID" },
         { key: "devEui", label: "Device EUI" },
         { key: "gatewayEui", label: "Gateway EUI" },
         { key: "signal", label: "Signal" },
@@ -83,6 +89,7 @@ export default function PeopleMOKOSuccess({pageItems,results,handleBack,handleRe
                     const lowBattery = res.decoded_payload?.lowBattery === true ? "True" : "False";
                     return (
                         <div key={res.id} className="flex flex-col justify-center border-2 gap-2 p-3 md:p-2 text-center w-full rounded-md text-sm md:text-xl">
+                            <p><span className="font-bold">Sensor ID:</span> {sensorID(m.devEui)}</p>
                             <p><span className="font-bold">Device EUI:</span> {m.devEui}</p>
                             <p><span className="font-bold">Gateway EUI:</span> {m.gatewayEui}</p>
                             <p><span className="font-bold">Signal:</span> {m.signal}</p>

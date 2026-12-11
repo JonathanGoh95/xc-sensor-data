@@ -46,4 +46,13 @@ export function resolveDeviceID(sensorType, paddedID) {
   return DEVICE_ID_OVERRIDES[sensorType]?.[paddedID] ?? paddedID;
 }
 
+// The reverse of resolveDeviceID: the XC sensor ID (prefix + 00000000 + entered ID, e.g.
+// 0001000000000001) for a DevEUI in the table, or undefined if the DevEUI isn't in it.
+// prefix is the sensor type's VITE_* value.
+export function sensorIdFor(sensorType, prefix, devEui) {
+  const eui = devEui?.toUpperCase();
+  const entry = Object.entries(DEVICE_ID_OVERRIDES[sensorType] ?? {}).find(([, v]) => v === eui);
+  return entry ? `${prefix}00000000${entry[0]}` : undefined;
+}
+
 export default DEVICE_ID_OVERRIDES;

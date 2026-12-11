@@ -1,6 +1,10 @@
 import RefreshBack from "./RefreshBack";
 import ChartTooltip from "./ChartTooltip";
 import { lorawanMeta } from "../config/lorawanRecord";
+import { sensorIdFor } from "../config/deviceIdOverrides";
+
+// XC sensor ID (prefix + 00000000 + entered ID) for a DevEUI, from the deviceIdOverrides table.
+const sensorID = (devEui) => sensorIdFor("vibration", import.meta.env.VITE_VIBRATION, devEui) ?? "-";
 import {
     ResponsiveContainer,
     ComposedChart,
@@ -113,6 +117,7 @@ function parseVibrationReading(res) {
     const decoded = decodeWise2410(res.frm_payload_hex);
     return {
         ...lorawanMeta(res),
+        sensorID: sensorID(res.dev_eui),
         error: decoded.error,
         ...decoded.fields,
     };
@@ -137,7 +142,8 @@ export default function VibrationSuccess({pageItems,results,handleBack,handleRef
 
     const TOOLTIP_FIELDS = [
         { key: "datetime", bold: true },
-        { key: "devEui", label: "Sensor ID" },
+        { key: "sensorID", label: "Sensor ID" },
+        { key: "devEui", label: "Device EUI" },
         { key: "gatewayEui", label: "Gateway EUI" },
         { key: "signal", label: "Signal" },
         { key: "site", label: "Site" },
@@ -183,7 +189,8 @@ export default function VibrationSuccess({pageItems,results,handleBack,handleRef
                     );
                     return (
                         <div key={res.id} className="flex flex-col justify-center border-2 gap-2 p-3 md:p-2 text-center w-full rounded-md text-sm md:text-xl">
-                            <p><span className="font-bold">Sensor ID:</span> {r.devEui}</p>
+                            <p><span className="font-bold">Sensor ID:</span> {r.sensorID}</p>
+                            <p><span className="font-bold">Device EUI:</span> {r.devEui}</p>
                             <p><span className="font-bold">Gateway EUI:</span> {r.gatewayEui}</p>
                             <p><span className="font-bold">Signal:</span> {r.signal}</p>
                             <p><span className="font-bold">Site:</span> {r.site}</p>
