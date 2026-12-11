@@ -32,10 +32,10 @@ import EnergySuccess from "./EnergySuccess"
 import EnergyLoRaWANSuccess from "./EnergyLoRaWANSuccess"
 import { getEnergyUplink } from "../config/energyLoRaWAN"
 
-// Sensor types whose data comes from the LoRaWAN endpoint (apiService.apiLORAWAN).
-// Everything not listed here uses the default sensor-data endpoint (apiService.api).
-// Add a sensor type to this set to route it through the LoRaWAN backend.
-const LORAWAN_SENSORS = new Set(["peopleMOKO"])
+// Sensor types whose data comes from the LoRaWAN endpoint (apiService.apiLORAWAN), looked up by the
+// DevEUI that deviceIdOverrides maps the entered ID to. Together with LORAWAN_SENSOR_ID_DECODERS
+// below, this covers every LoRaWAN sensor; the rest use the default sensor-data endpoint (apiService.api).
+const LORAWAN_SENSORS = new Set(["peopleMOKO", "vibration"])
 
 // Sensor types that also use the LoRaWAN endpoint, but are looked up by a sensor ID built like the
 // default endpoint's: sensor type (query) + 8 zeroes + 4-character location ID, e.g. 0015000000000001.

@@ -1,5 +1,6 @@
 import RefreshBack from "./RefreshBack";
 import ChartTooltip from "./ChartTooltip";
+import { lorawanMeta } from "../config/lorawanRecord";
 import {
     ResponsiveContainer,
     ComposedChart,
@@ -38,18 +39,15 @@ function scaleMetric(name, raw, rng) {
 
 class Overrun extends Error {}
 
-// Decodes a raw WISE-2410 payload: 16 hex sensor id + 8 hex header sequence + the frame.
-// Frame byte 0 = header, byte 1 = frame sequence number (0-255), blocks from byte 3.
-function decodeWise2410(rawHex) {
-    const out = { headerSeq: null, frameSeq: null, fields: {}, error: null };
-    if (typeof rawHex !== "string" || rawHex.length < 24) { out.error = "no payload"; return out; }
-    out.headerSeq = rawHex.slice(16, 24);
-    const body = rawHex.slice(24);
+// Decodes a WISE-2410 uplink (the record's frm_payload_hex).
+// Frame byte 0 = header, byte 1 = frame sequence number (0-255; the view shows f_cnt instead), blocks from byte 3.
+function decodeWise2410(body) {
+    const out = { fields: {}, error: null };
+    if (typeof body !== "string" || body.length === 0) { out.error = "no payload"; return out; }
     if (body.length % 2 || !/^[0-9A-Fa-f]*$/.test(body)) { out.error = "invalid hex"; return out; }
     const b = [];
     for (let i = 0; i < body.length; i += 2) b.push(parseInt(body.slice(i, i + 2), 16));
     if (b.length < 4) { out.error = "too short"; return out; }
-    out.frameSeq = b[1];
 
     const f = out.fields;
     const at = (i) => { if (i >= b.length) throw new Overrun(); return b[i]; };
@@ -112,12 +110,9 @@ function decodeWise2410(rawHex) {
 
 // Shared by chartData and the per-item card list below so the decoding only lives in one place.
 function parseVibrationReading(res) {
-    const decoded = decodeWise2410(res.payload_raw);
+    const decoded = decodeWise2410(res.frm_payload_hex);
     return {
-        sensor_id: res.sensor_id,
-        gateway_id: res.gateway_id,
-        site: res.site_name,
-        seq: decoded.frameSeq ?? 0,
+        ...lorawanMeta(res),
         error: decoded.error,
         ...decoded.fields,
     };
@@ -131,8 +126,6 @@ export default function VibrationSuccess({pageItems,results,handleBack,handleRef
     .map((res, i) => ({
         ...parseVibrationReading(res),
         idx: i, // unique x-axis key: Recharts' tooltip matches the first point with the same x value, so same-second packets would share one tooltip
-        time: new Date(res.created_at).toLocaleTimeString(),
-        datetime: new Date(res.created_at).toLocaleString(),
     }))
 
     // One field list per axis, used by both the tooltip and the cards.
@@ -144,8 +137,9 @@ export default function VibrationSuccess({pageItems,results,handleBack,handleRef
 
     const TOOLTIP_FIELDS = [
         { key: "datetime", bold: true },
-        { key: "sensor_id", label: "Sensor ID" },
-        { key: "gateway_id", label: "Gateway ID" },
+        { key: "devEui", label: "Sensor ID" },
+        { key: "gatewayEui", label: "Gateway EUI" },
+        { key: "signal", label: "Signal" },
         { key: "site", label: "Site" },
         { key: "seq", label: "Sequence Number" },
         { key: "battery_volt", label: "Voltage Level", format: (v) => v != null ? `${v}V` : "-" },
@@ -189,11 +183,11 @@ export default function VibrationSuccess({pageItems,results,handleBack,handleRef
                     );
                     return (
                         <div key={res.id} className="flex flex-col justify-center border-2 gap-2 p-3 md:p-2 text-center w-full rounded-md text-sm md:text-xl">
-                            <p><span className="font-bold">Sensor ID:</span> {r.sensor_id}</p>
-                            <p><span className="font-bold">Gateway ID:</span> {r.gateway_id}</p>
-                            <p><span className="font-bold">Created At:</span> {new Date(res.created_at).toLocaleString()}</p>
-                            <p><span className="font-bold">Updated At:</span> {new Date(res.updated_at).toLocaleString()}</p>
-                            <p><span className="font-bold">Site:</span> {res.site_name} (ID: {res.site_id})</p>
+                            <p><span className="font-bold">Sensor ID:</span> {r.devEui}</p>
+                            <p><span className="font-bold">Gateway EUI:</span> {r.gatewayEui}</p>
+                            <p><span className="font-bold">Signal:</span> {r.signal}</p>
+                            <p><span className="font-bold">Site:</span> {r.site}</p>
+                            <p><span className="font-bold">Received At:</span> {r.datetime}</p>
                             <p><span className="font-bold">Sequence Number:</span> {r.seq}</p>
                             <p><span className="font-bold">Voltage Level:</span> {r.battery_volt != null ? `${r.battery_volt}V` : "-"}</p>
                             <p><span className="font-bold">Temperature:</span> {r.temperature != null ? `${r.temperature}°C` : "-"}</p>
