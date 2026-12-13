@@ -1,9 +1,12 @@
 import { useContext } from "react"
 import { AutoRefreshContext, REFRESH_OPTIONS } from "../context/AutoRefreshContext"
+import { packetStats } from "../config/packetStats"
 
 export default function RefreshBack({results,handleBack,handleRefresh}){
-    const {autoRefresh,setAutoRefresh,refreshInterval,setRefreshInterval,lastUpdated,refreshing} = useContext(AutoRefreshContext)
+    const {autoRefresh,setAutoRefresh,refreshInterval,setRefreshInterval,lastUpdated,refreshing,pageItems} = useContext(AutoRefreshContext)
     const hasResults = results?.data?.length > 0
+    // Covers only the page on screen
+    const stats = hasResults && pageItems.length > 0 ? packetStats(results.data, pageItems) : null
 
     // Mobile: controls wrap into a 2-up grid inside a capped width, bigger tap targets.
     // Desktop (md+): single horizontal row, unchanged.
@@ -42,6 +45,20 @@ export default function RefreshBack({results,handleBack,handleRefresh}){
                     <span>
                         {refreshing ? "Refreshing…" : lastUpdated ? `Updated ${lastUpdated.toLocaleTimeString()}` : "Auto refresh on"}
                     </span>
+                </div>
+            ) : null}
+            {stats ? (
+                <div className="flex flex-wrap items-center justify-center gap-x-4 text-xs md:text-base font-semibold"
+                     title={`Based on the ${pageItems.length} packets on this page`}>
+                    <span className="text-red-600 dark:text-red-400">
+                        Missed Packets: {stats.missed ?? "N/A (no sequence number)"}
+                    </span>
+                    {/* LoRaWAN only: LoRa records carry no signal readings */}
+                    {stats.signal ? (
+                        <span className="text-yellow-300">
+                            Average RSSI/SNR: {stats.signal.rssi.toFixed(1)} dBm / {stats.signal.snr.toFixed(1)} dB
+                        </span>
+                    ) : null}
                 </div>
             ) : null}
         </div>

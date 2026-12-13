@@ -147,7 +147,7 @@ export default function Results(){
         for (let i = groupStart; i <= groupEnd; i++) pageNumbers.push(i)
 
         return(
-            <AutoRefreshContext.Provider value={{autoRefresh, setAutoRefresh, refreshInterval, setRefreshInterval, lastUpdated, refreshing}}>
+            <AutoRefreshContext.Provider value={{autoRefresh, setAutoRefresh, refreshInterval, setRefreshInterval, lastUpdated, refreshing, pageItems}}>
             {/* Pagination controls (grouped page numbers, groups of 10) */}
             {results.success === 1 && data.length > 0 && !loading && <div className="mt-2 -mb-2"><Pagination groupStart={groupStart} groupEnd={groupEnd} page={page} pageNumbers={pageNumbers} setPage={setPage} totalPages={totalPages} dataLength={data.length}/></div>}
             <div className="flex flex-col items-center justify-center mt-5 text-lg md:text-2xl gap-4 px-4 md:px-0">

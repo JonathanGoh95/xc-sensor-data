@@ -8,7 +8,8 @@ export const REFRESH_OPTIONS = [3, 5, 10]
 export const DEFAULT_REFRESH_INTERVAL = REFRESH_OPTIONS[0]
 
 // Shared so RefreshBack can drive the auto-refresh timer that lives in Results,
-// without threading props through every *Success component.
+// without threading props through every *Success component. pageItems (the records on the
+// page on screen) is here for the same reason: RefreshBack's packet stats cover only that page.
 export const AutoRefreshContext = createContext({
     autoRefresh: false,
     setAutoRefresh: () => {},
@@ -16,4 +17,5 @@ export const AutoRefreshContext = createContext({
     setRefreshInterval: () => {},
     lastUpdated: null,
     refreshing: false,
+    pageItems: [],
 })
