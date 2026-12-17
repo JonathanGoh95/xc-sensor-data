@@ -17,6 +17,8 @@ import Pagination from "./Pagination"
 import LightSuccess from "./LightSuccess"
 import PHSuccess from "./pHSuccess"
 import PHChlorineSuccess from "./pHChlorineSuccess"
+import PHChlorineLoRaWANSuccess from "./pHChlorineLoRaWANSuccess"
+import { getPHChlorineUplink } from "../config/pHChlorineLoRaWAN"
 import WaterflowSuccess from "./WaterflowSuccess"
 import SoilSuccess from "./SoilSuccess"
 import FloatSuccess from "./FloatSuccess"
@@ -45,6 +47,7 @@ const LORAWAN_SENSOR_ID_DECODERS = {
     leakLoRaWAN: getLeakUplink,
     dwtLoRaWAN: getDwtUplink,
     energyLoRaWAN: getEnergyUplink,
+    pHChlorineLoRaWAN: getPHChlorineUplink,
 }
 
 export default function Results(){
@@ -178,6 +181,8 @@ export default function Results(){
                         <PHSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "pHChlorine" ?
                         <PHChlorineSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
+                        sensorType === "pHChlorineLoRaWAN" ?
+                        <PHChlorineLoRaWANSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "water" ?
                         <WaterflowSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "soil" ?
