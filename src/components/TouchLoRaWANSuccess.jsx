@@ -16,7 +16,7 @@ import {
 // Legend display order, independent of the <Line> draw order (which controls z-stacking instead).
 const LEGEND_ORDER = ['Sequence Number', 'Rating', 'Fault Status'];
 
-const EVENT_LABELS = { rating: "Rating", startup: "Startup", heartbeat: "Heartbeat" };
+const EVENT_LABELS = { rating: "Rating", startup: "Startup", heartbeat: "Heartbeat", test: "Test" };
 
 const ANOMALY = 6; // where a rating outside 1 to 5 is plotted
 const RATING_TICKS = [1, 2, 3, 4, 5, ANOMALY];
@@ -38,8 +38,8 @@ function detailRows(t) {
     if (t.event === "heartbeat") return [
         ["Uptime", formatUptime(t.uptimeMinutes)],
         ["Firmware Version", t.firmwareVersion],
-        ...(t.dio1Failed ? [["Warning", "LoRa module's DIO1 does not work, check its connection to D2"]] : []),
     ];
+    if (t.event === "test") return [["Time on the Pi", new Date(t.piTime * 1000).toLocaleString()]];
     // Startup: early firmware sends only its version, and a power-on has no details from before it
     return [
         ["Firmware Version", t.firmwareVersion],
@@ -50,7 +50,7 @@ function detailRows(t) {
     ];
 }
 
-// Red and larger for a rating with faults, green for one without; none on startups and heartbeats.
+// Red and larger for a rating with faults, green for one without; none on the other uplinks.
 function FaultDot({ cx, cy, payload }) {
     if (payload.event !== "rating" || cx == null || cy == null) return null;
     return <circle cx={cx} cy={cy} r={payload.hasFaults ? 8 : 6.5} fill={payload.hasFaults ? "#f44336" : "#4caf50"} />;
@@ -112,7 +112,7 @@ export default function TouchLoRaWANSuccess({pageItems,results,handleBack,handle
                 <Legend wrapperStyle={{ marginTop: '20px' }} itemSorter={(item) => LEGEND_ORDER.indexOf(item.value)}/>
                 {/* Fault Status follows the sequence numbers, drawn first so their dots sit on top of its larger ones */}
                 <Line type="monotone" dataKey="seq" name="Fault Status" stroke="#38761D" yAxisId="left" dot={<FaultDot />} />
-                {/* Startups and heartbeats carry no rating, so the line bridges them */}
+                {/* Only rating uplinks carry a rating, so the line bridges them */}
                 <Line type="stepAfter" dataKey="rating" name="Rating" stroke="#EE4B2B" yAxisId="right" strokeWidth={2} dot={{ r: 3 }} connectNulls />
                 <Line type="monotone" dataKey="seq" name="Sequence Number" stroke="#FFFF00" yAxisId="left" strokeWidth={2} dot={{ r: 3 }} />
                 </ComposedChart>
