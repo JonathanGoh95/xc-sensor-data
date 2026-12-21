@@ -36,6 +36,7 @@ const SENSOR_OPTIONS = {
         { value: "dwtLoRaWAN", label: "DWT Sensor" },
         { value: "pHChlorineLoRaWAN", label: "pH + Chlorine Sensor" },
         { value: "touchLoRaWAN", label: "Toilet Panel (Touchscreen)" },
+        { value: "soilLoRaWAN", label: "Soil Sensor (ATmega328PB)" },
     ],
 }
 
@@ -57,7 +58,7 @@ export default function Search({handleSubmit,setQuery,queryID,setQueryID,sensorT
         else if (sensorType === 'pH') setQuery(import.meta.env.VITE_PH)
         else if (sensorType === 'pHChlorine' || sensorType === 'pHChlorineLoRaWAN') setQuery(import.meta.env.VITE_PH_CHLORINE)
         else if (sensorType === 'water') setQuery(import.meta.env.VITE_WATER)
-        else if (sensorType === 'soil') setQuery(import.meta.env.VITE_SOIL)
+        else if (sensorType === 'soil' || sensorType === 'soilLoRaWAN') setQuery(import.meta.env.VITE_SOIL)
         else if (sensorType === 'float') setQuery(import.meta.env.VITE_FLOAT)
         else if (sensorType === 'leak' || sensorType === 'leakLoRaWAN') setQuery(import.meta.env.VITE_LEAK)
         else if (sensorType === 'ammonia') setQuery(import.meta.env.VITE_AMMONIA)
