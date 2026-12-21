@@ -30,6 +30,8 @@ import { getDwtUplink } from "../config/dwtLoRaWAN"
 import AmmoniaSuccess from "./AmmoniaSuccess"
 import IAQSuccess from "./IAQSuccess"
 import TouchSuccess from "./TouchSuccess"
+import TouchLoRaWANSuccess from "./TouchLoRaWANSuccess"
+import { getTouchUplink } from "../config/touchLoRaWAN"
 import EnergySuccess from "./EnergySuccess"
 import EnergyLoRaWANSuccess from "./EnergyLoRaWANSuccess"
 import { getEnergyUplink } from "../config/energyLoRaWAN"
@@ -48,6 +50,7 @@ const LORAWAN_SENSOR_ID_DECODERS = {
     dwtLoRaWAN: getDwtUplink,
     energyLoRaWAN: getEnergyUplink,
     pHChlorineLoRaWAN: getPHChlorineUplink,
+    touchLoRaWAN: getTouchUplink,
 }
 
 export default function Results(){
@@ -199,6 +202,8 @@ export default function Results(){
                         <IAQSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "touch" ?
                         <TouchSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
+                        sensorType === "touchLoRaWAN" ?
+                        <TouchLoRaWANSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "energy" ?
                         <EnergySuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "energyLoRaWAN" ?

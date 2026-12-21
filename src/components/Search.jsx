@@ -35,6 +35,7 @@ const SENSOR_OPTIONS = {
         { value: "leakLoRaWAN", label: "Leak Sensor" },
         { value: "dwtLoRaWAN", label: "DWT Sensor" },
         { value: "pHChlorineLoRaWAN", label: "pH + Chlorine Sensor" },
+        { value: "touchLoRaWAN", label: "Toilet Panel (Touchscreen)" },
     ],
 }
 
@@ -61,7 +62,7 @@ export default function Search({handleSubmit,setQuery,queryID,setQueryID,sensorT
         else if (sensorType === 'leak' || sensorType === 'leakLoRaWAN') setQuery(import.meta.env.VITE_LEAK)
         else if (sensorType === 'ammonia') setQuery(import.meta.env.VITE_AMMONIA)
         else if (sensorType === 'iaq') setQuery(import.meta.env.VITE_IAQ)
-        else if (sensorType === 'touch') setQuery(import.meta.env.VITE_TOUCH)
+        else if (sensorType === 'touch' || sensorType === 'touchLoRaWAN') setQuery(import.meta.env.VITE_TOUCH)
         else if (sensorType === 'vibration') setQuery(import.meta.env.VITE_VIBRATION)
         else if (sensorType === 'energy' || sensorType === 'energyLoRaWAN') setQuery(import.meta.env.VITE_ENERGY)
         else setQuery('')
