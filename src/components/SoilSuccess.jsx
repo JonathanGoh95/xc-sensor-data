@@ -11,6 +11,12 @@ import {
     Legend,
 } from "recharts";
 
+// Temperature is sent x 10 as a signed 16-bit number, so FEC4 is -31.6, not 6522.
+function parseTemp(hex) {
+    const v = parseInt(hex, 16) || 0;
+    return (v & 0x8000 ? v - 0x10000 : v) / 10;
+}
+
 export default function SoilSuccess({pageItems,results,handleBack,handleRefresh}){
     const chartData = pageItems
     .map((res, i) => {
@@ -19,7 +25,7 @@ export default function SoilSuccess({pageItems,results,handleBack,handleRefresh}
         const dryBase = parseInt(payloadLast?.slice(25, -20), 16) || 0;
         const rawMoisture = parseInt(payloadLast?.slice(29, -16), 16) || 0;
         const ldr = parseInt(payloadLast?.slice(33, -12), 16) || 0;
-        const temp = parseInt(payloadLast?.slice(37, -8), 16) / 10 || 0;
+        const temp = parseTemp(payloadLast?.slice(37, -8));
         const moisturePct = parseInt(payloadLast?.slice(41, -4), 16) / 10 || 0;
         const mode = parseInt(payloadLast?.slice(45, -2), 16) || 0;
         let modeStatus;
@@ -89,7 +95,7 @@ export default function SoilSuccess({pageItems,results,handleBack,handleRefresh}
                     const dryBase = parseInt(res.payload?.split(":")[res.payload.split(":").length - 1]?.slice(25, -20),16)|| 0;
                     const rawMoisture = parseInt(res.payload?.split(":")[res.payload.split(":").length - 1]?.slice(29, -16),16) || '';
                     const ldr = parseInt(res.payload?.split(":")[res.payload.split(":").length - 1]?.slice(33, -12), 16) || 0;
-                    const temp = parseInt(res.payload?.split(":")[res.payload.split(":").length - 1]?.slice(37, -8), 16) / 10 || 0;
+                    const temp = parseTemp(res.payload?.split(":")[res.payload.split(":").length - 1]?.slice(37, -8));
                     const moisturePct = parseInt(res.payload?.split(":")[res.payload.split(":").length - 1]?.slice(41, -4), 16) / 10 || 0;
                     const mode = parseInt(res.payload?.split(":")[res.payload.split(":").length - 1]?.slice(45, -2), 16) || 0;
                     let modeStatus;
