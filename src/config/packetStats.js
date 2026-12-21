@@ -10,10 +10,11 @@ const isLoRaWAN = (res) => res.dev_eui !== undefined
 // LoRa Energy Monitor frames in the compact (LoRaWAN) format have no sequence number of their own.
 const isCompactEnergy = (hex) => hex.startsWith("000E") && (hex.length === 84 || hex.length === 34)
 
-// The packet's sequence number, or null if it has none. LoRaWAN uses the frame counter; every LoRa
-// payload starts with an 8-byte sensor ID followed by the 4-byte sequence number.
+// The packet's sequence number, or null if it has none. LoRaWAN uses the frame counter, which the
+// backend leaves blank when it is 0 (the first uplink after a join); every LoRa payload starts with
+// an 8-byte sensor ID followed by the 4-byte sequence number.
 function sequenceOf(res) {
-    if (isLoRaWAN(res)) return res.f_cnt ?? null
+    if (isLoRaWAN(res)) return res.f_cnt ?? 0
     const hex = typeof res.payload_raw === "string" ? res.payload_raw.toUpperCase() : ""
     if (isCompactEnergy(hex)) return res.f_cnt ?? null
     const seq = parseInt(hex.slice(16, 24), 16)
