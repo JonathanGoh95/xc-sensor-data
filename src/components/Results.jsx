@@ -30,6 +30,8 @@ import { getLeakUplink } from "../config/leakLoRaWAN"
 import DWTLoRaWANSuccess from "./DWTLoRaWANSuccess"
 import { getDwtUplink } from "../config/dwtLoRaWAN"
 import AmmoniaSuccess from "./AmmoniaSuccess"
+import AmmoniaLoRaWANSuccess from "./AmmoniaLoRaWANSuccess"
+import { getAmmoniaUplink } from "../config/ammoniaLoRaWAN"
 import IAQSuccess from "./IAQSuccess"
 import TouchSuccess from "./TouchSuccess"
 import TouchLoRaWANSuccess from "./TouchLoRaWANSuccess"
@@ -54,6 +56,7 @@ const LORAWAN_SENSOR_ID_DECODERS = {
     pHChlorineLoRaWAN: getPHChlorineUplink,
     touchLoRaWAN: getTouchUplink,
     soilLoRaWAN: getSoilUplink,
+    ammoniaLoRaWAN: getAmmoniaUplink,
 }
 
 export default function Results(){
@@ -203,6 +206,8 @@ export default function Results(){
                         <LeakLoRaWANSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "ammonia" ?
                         <AmmoniaSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
+                        sensorType === "ammoniaLoRaWAN" ?
+                        <AmmoniaLoRaWANSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "iaq" ?
                         <IAQSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "touch" ?
