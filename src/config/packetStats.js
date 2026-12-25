@@ -1,5 +1,8 @@
+import { lorawanMeta } from "./lorawanRecord"
+
 // Link-quality figures for the page on screen, shown under the refresh controls: how many packets
-// never arrived, and (LoRaWAN only, LoRa records carry no signal readings) the average RSSI/SNR.
+// never arrived, and (LoRaWAN only, LoRa records carry no radio readings) the spreading factors and
+// coding rates used and the average RSSI/SNR.
 
 const NEAR = 10           // a number this close to a counter's newest one belongs to that counter
 const STALE_AFTER = 50    // packets without a match before a counter counts as stopped
@@ -78,12 +81,19 @@ export function countMissed(numbers, from = 0, to = numbers.length - 1) {
     return missed
 }
 
+// The different values among `values`, smallest first, e.g. "8, 9, 10", or null if there are none
+const distinct = (values) => [...new Set(values)]
+    .filter((v) => v !== "-")
+    .sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }))
+    .join(", ") || null
+
 const average = (values) => values.reduce((sum, v) => sum + v, 0) / values.length
 
 // `records` is the API's data array, newest first. Pass it unfiltered: uplinks a page hides (e.g.
 // MAC-only ones) still use up a frame counter and would look like missed packets. `pageItems` are
 // the records on the page, in the same order.
 //   missed - packets missed on this page, or null when some of its packets have no sequence number
+//   spreadingFactor, codingRate - every value used on this page, or null without any (LoRa)
 //   signal - { rssi, snr } averages over the page's cards, or null without readings
 export function packetStats(records, pageItems) {
     const numbers = records.map(sequenceOf).reverse()
@@ -92,8 +102,11 @@ export function packetStats(records, pageItems) {
     const readings = pageItems
         .map((res) => res.gateways?.[0])
         .filter((gw) => Number.isFinite(gw?.rssi) && Number.isFinite(gw?.snr))
+    const radio = pageItems.filter(isLoRaWAN).map(lorawanMeta)
     return {
         missed: numbers.slice(from, to + 1).includes(null) ? null : countMissed(numbers, from, to),
+        spreadingFactor: distinct(radio.map((m) => m.spreadingFactor)),
+        codingRate: distinct(radio.map((m) => m.codingRate)),
         signal: readings.length
             ? { rssi: average(readings.map((gw) => gw.rssi)), snr: average(readings.map((gw) => gw.snr)) }
             : null,

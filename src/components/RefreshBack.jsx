@@ -48,12 +48,18 @@ export default function RefreshBack({results,handleBack,handleRefresh}){
                 </div>
             ) : null}
             {stats ? (
-                <div className="flex flex-wrap items-center justify-center gap-x-4 text-xs md:text-base font-semibold"
+                <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs md:text-base font-semibold"
                      title={`Based on the ${pageItems.length} packets on this page`}>
                     <span className="text-red-600 dark:text-red-400">
                         Missed Packets: {stats.missed ?? "N/A (no sequence number)"}
                     </span>
-                    {/* LoRaWAN only: LoRa records carry no signal readings */}
+                    {/* LoRaWAN only: LoRa records carry no radio readings */}
+                    {stats.spreadingFactor ? (
+                        <span className="text-blue-800 dark:text-blue-400">Spreading Factor: {stats.spreadingFactor}</span>
+                    ) : null}
+                    {stats.codingRate ? (
+                        <span className="text-blue-800 dark:text-blue-400">Coding Rate: {stats.codingRate}</span>
+                    ) : null}
                     {stats.signal ? (
                         <span className="text-yellow-300">
                             Average RSSI/SNR: {stats.signal.rssi.toFixed(1)} dBm / {stats.signal.snr.toFixed(1)} dB
