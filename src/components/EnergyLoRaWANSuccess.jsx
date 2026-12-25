@@ -1,7 +1,7 @@
 import RefreshBack from "./RefreshBack";
 import ChartTooltip from "./ChartTooltip";
 import { getEnergyUplink } from "../config/energyLoRaWAN";
-import { lorawanMeta } from "../config/lorawanRecord";
+import { lorawanMeta, DATA_RATE_FIELDS } from "../config/lorawanRecord";
 import {
     ResponsiveContainer,
     ComposedChart,
@@ -89,6 +89,7 @@ export default function EnergyLoRaWANSuccess({pageItems,results,handleBack,handl
         { key: "devEui", label: "Sensor ID" },
         { key: "gatewayEui", label: "Gateway EUI" },
         { key: "signal", label: "Signal" },
+        ...DATA_RATE_FIELDS,
         { key: "site", label: "Site" },
         { key: "seq", label: "Sequence Number" },
         { key: "frameLabel", label: "Frame" },
@@ -143,6 +144,8 @@ export default function EnergyLoRaWANSuccess({pageItems,results,handleBack,handl
                             <p><span className="font-bold">Sensor ID:</span> {r.devEui}</p>
                             <p><span className="font-bold">Gateway EUI:</span> {r.gatewayEui}</p>
                             <p><span className="font-bold">Signal:</span> {r.signal}</p>
+                            <p><span className="font-bold">Spreading Factor:</span> {r.spreadingFactor}</p>
+                            <p><span className="font-bold">Coding Rate:</span> {r.codingRate}</p>
                             <p><span className="font-bold">Site:</span> {r.site}</p>
                             <p><span className="font-bold">Received At:</span> {r.datetime}</p>
                             <p><span className="font-bold">Sequence Number:</span> {r.seq}</p>

@@ -1,6 +1,6 @@
 import RefreshBack from "./RefreshBack";
 import ChartTooltip from "./ChartTooltip";
-import { lorawanMeta } from "../config/lorawanRecord";
+import { lorawanMeta, DATA_RATE_FIELDS } from "../config/lorawanRecord";
 import { sensorIdFor } from "../config/deviceIdOverrides";
 
 // XC sensor ID (prefix + 00000000 + entered ID) for a DevEUI, from the deviceIdOverrides table.
@@ -146,6 +146,7 @@ export default function VibrationSuccess({pageItems,results,handleBack,handleRef
         { key: "devEui", label: "Device EUI" },
         { key: "gatewayEui", label: "Gateway EUI" },
         { key: "signal", label: "Signal" },
+        ...DATA_RATE_FIELDS,
         { key: "site", label: "Site" },
         { key: "seq", label: "Sequence Number" },
         { key: "battery_volt", label: "Voltage Level", format: (v) => v != null ? `${v}V` : "-" },
@@ -193,6 +194,8 @@ export default function VibrationSuccess({pageItems,results,handleBack,handleRef
                             <p><span className="font-bold">Device EUI:</span> {r.devEui}</p>
                             <p><span className="font-bold">Gateway EUI:</span> {r.gatewayEui}</p>
                             <p><span className="font-bold">Signal:</span> {r.signal}</p>
+                            <p><span className="font-bold">Spreading Factor:</span> {r.spreadingFactor}</p>
+                            <p><span className="font-bold">Coding Rate:</span> {r.codingRate}</p>
                             <p><span className="font-bold">Site:</span> {r.site}</p>
                             <p><span className="font-bold">Received At:</span> {r.datetime}</p>
                             <p><span className="font-bold">Sequence Number:</span> {r.seq}</p>

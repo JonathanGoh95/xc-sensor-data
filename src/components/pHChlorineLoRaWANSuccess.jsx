@@ -1,7 +1,7 @@
 import RefreshBack from "./RefreshBack";
 import ChartTooltip from "./ChartTooltip";
 import { getPHChlorineUplink } from "../config/pHChlorineLoRaWAN";
-import { lorawanMeta } from "../config/lorawanRecord";
+import { lorawanMeta, DATA_RATE_FIELDS } from "../config/lorawanRecord";
 import {
     ResponsiveContainer,
     ComposedChart,
@@ -41,6 +41,7 @@ export default function PHChlorineLoRaWANSuccess({pageItems,results,handleBack,h
         { key: "devEui", label: "Sensor ID" },
         { key: "gatewayEui", label: "Gateway EUI" },
         { key: "signal", label: "Signal" },
+        ...DATA_RATE_FIELDS,
         { key: "site", label: "Site" },
         { key: "seq", label: "Sequence Number" },
         { key: "msgType", label: "Message Type" },
@@ -80,6 +81,8 @@ export default function PHChlorineLoRaWANSuccess({pageItems,results,handleBack,h
                             <p><span className="font-bold">Sensor ID:</span> {m.devEui}</p>
                             <p><span className="font-bold">Gateway EUI:</span> {m.gatewayEui}</p>
                             <p><span className="font-bold">Signal:</span> {m.signal}</p>
+                            <p><span className="font-bold">Spreading Factor:</span> {m.spreadingFactor}</p>
+                            <p><span className="font-bold">Coding Rate:</span> {m.codingRate}</p>
                             <p><span className="font-bold">Site:</span> {m.site}</p>
                             <p><span className="font-bold">Received At:</span> {m.datetime}</p>
                             <p><span className="font-bold">Sequence Number:</span> {m.seq}</p>
