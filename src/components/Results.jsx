@@ -22,6 +22,8 @@ import PHChlorineSuccess from "./pHChlorineSuccess"
 import PHChlorineLoRaWANSuccess from "./pHChlorineLoRaWANSuccess"
 import { getPHChlorineUplink } from "../config/pHChlorineLoRaWAN"
 import WaterflowSuccess from "./WaterflowSuccess"
+import WaterflowLoRaWANSuccess from "./WaterflowLoRaWANSuccess"
+import { getWaterflowUplink } from "../config/waterflowLoRaWAN"
 import SoilSuccess from "./SoilSuccess"
 import SoilLoRaWANSuccess from "./SoilLoRaWANSuccess"
 import { getSoilUplink } from "../config/soilLoRaWAN"
@@ -57,6 +59,7 @@ const LORAWAN_SENSOR_ID_DECODERS = {
     dwtLoRaWAN: getDwtUplink,
     energyLoRaWAN: getEnergyUplink,
     pHChlorineLoRaWAN: getPHChlorineUplink,
+    waterLoRaWAN: getWaterflowUplink,
     touchLoRaWAN: getTouchUplink,
     soilLoRaWAN: getSoilUplink,
     ammoniaLoRaWAN: getAmmoniaUplink,
@@ -199,6 +202,8 @@ export default function Results(){
                         <PHChlorineLoRaWANSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "water" ?
                         <WaterflowSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
+                        sensorType === "waterLoRaWAN" ?
+                        <WaterflowLoRaWANSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "soil" ?
                         <SoilSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "soilLoRaWAN" ?
