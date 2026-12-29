@@ -2,7 +2,8 @@ import { useContext } from "react"
 import { AutoRefreshContext, REFRESH_OPTIONS } from "../context/AutoRefreshContext"
 import { packetStats } from "../config/packetStats"
 
-export default function RefreshBack({results,handleBack,handleRefresh}){
+// monthlyTotal: text from config/monthlyTotals, for the sensors that have one
+export default function RefreshBack({results,handleBack,handleRefresh,monthlyTotal}){
     const {autoRefresh,setAutoRefresh,refreshInterval,setRefreshInterval,lastUpdated,refreshing,pageItems} = useContext(AutoRefreshContext)
     const hasResults = results?.data?.length > 0
     // Covers only the page on screen
@@ -63,6 +64,13 @@ export default function RefreshBack({results,handleBack,handleRefresh}){
                     {stats.signal ? (
                         <span className="text-yellow-300">
                             Average RSSI/SNR: {stats.signal.rssi.toFixed(1)} dBm / {stats.signal.snr.toFixed(1)} dB
+                        </span>
+                    ) : null}
+                    {/* On a line of its own on mobile */}
+                    {monthlyTotal ? (
+                        <span className="w-full md:w-auto text-center text-purple-900 dark:text-purple-300"
+                              title="Running total for the whole month, the same on every page within it">
+                            {monthlyTotal}
                         </span>
                     ) : null}
                 </div>

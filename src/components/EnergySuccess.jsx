@@ -1,5 +1,6 @@
 import RefreshBack from "./RefreshBack";
 import ChartTooltip from "./ChartTooltip";
+import { energyUsage, monthlyTotals } from "../config/monthlyTotals";
 import {
     ResponsiveContainer,
     ComposedChart,
@@ -158,6 +159,12 @@ function parseEnergyReading(res) {
     };
 }
 
+// All of the monitor's meters count towards its monthly total.
+function readMeter(res) {
+    const r = parseEnergyReading(res);
+    return r.frame === "meter" ? { meter: r.slaveId, kwh: r.kwh } : null;
+}
+
 // Fields that only one frame type carries show as "-" on the other.
 const show = (v) => v ?? "-";
 
@@ -175,6 +182,8 @@ export default function EnergySuccess({pageItems,results,handleBack,handleRefres
             datetime: new Date(res.created_at).toLocaleString(),
         };
     })
+
+    const monthlyTotal = monthlyTotals(results.data, pageItems, energyUsage(readMeter), "kWh");
 
     const slaveIds = [...new Set(chartData.filter((d) => d.frame === "meter").map((d) => d.slaveId))].sort((a, b) => a - b);
 
@@ -199,7 +208,7 @@ export default function EnergySuccess({pageItems,results,handleBack,handleRefres
     return(
         <>
             <h1 className="font-bold italic text-2xl sm:text-3xl md:text-4xl lg:text-5xl text-center">Energy Monitor Data</h1>
-            <RefreshBack results={results} handleBack={handleBack} handleRefresh={handleRefresh}/>
+            <RefreshBack results={results} handleBack={handleBack} handleRefresh={handleRefresh} monthlyTotal={monthlyTotal}/>
             {/* Chart: responsive container that adapts on mobile */}
             <div className="w-full md:w-4/5 h-64 md:h-96 mx-auto px-4 md:px-0">
             <ResponsiveContainer width="105%" height="105%">

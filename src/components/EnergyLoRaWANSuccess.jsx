@@ -2,6 +2,7 @@ import RefreshBack from "./RefreshBack";
 import ChartTooltip from "./ChartTooltip";
 import { getEnergyUplink } from "../config/energyLoRaWAN";
 import { lorawanMeta, DATA_RATE_FIELDS } from "../config/lorawanRecord";
+import { energyUsage, monthlyTotals } from "../config/monthlyTotals";
 import {
     ResponsiveContainer,
     ComposedChart,
@@ -66,6 +67,12 @@ function parseEnergyReading(res) {
     };
 }
 
+// All of the monitor's meters count towards its monthly total.
+function readMeter(res) {
+    const e = getEnergyUplink(res);
+    return e?.frame === "meter" ? { meter: e.slave_id, kwh: e.energy_kwh } : null;
+}
+
 // Fields that only one frame type carries show as "-" on the other.
 const show = (v) => v ?? "-";
 
@@ -81,6 +88,8 @@ export default function EnergyLoRaWANSuccess({pageItems,results,handleBack,handl
             idx: i, // unique x-axis key: Recharts' tooltip matches the first point with the same x value, so same-second packets would share one tooltip
         };
     })
+
+    const monthlyTotal = monthlyTotals(results.data, pageItems, energyUsage(readMeter), "kWh");
 
     const slaveIds = [...new Set(chartData.filter((d) => d.frame === "meter").map((d) => d.slaveId))].sort((a, b) => a - b);
 
@@ -107,7 +116,7 @@ export default function EnergyLoRaWANSuccess({pageItems,results,handleBack,handl
     return(
         <>
             <h1 className="font-bold italic text-2xl sm:text-3xl md:text-4xl lg:text-5xl text-center">Energy Monitor (LoRaWAN) Data</h1>
-            <RefreshBack results={results} handleBack={handleBack} handleRefresh={handleRefresh}/>
+            <RefreshBack results={results} handleBack={handleBack} handleRefresh={handleRefresh} monthlyTotal={monthlyTotal}/>
             {/* Chart: responsive container that adapts on mobile */}
             <div className="w-full md:w-4/5 h-64 md:h-96 mx-auto px-4 md:px-0">
             <ResponsiveContainer width="105%" height="105%">

@@ -1,5 +1,6 @@
 import RefreshBack from "./RefreshBack";
 import ChartTooltip from "./ChartTooltip";
+import { waterUsage, monthlyTotals } from "../config/monthlyTotals";
 import {
     ResponsiveContainer,
     ComposedChart,
@@ -10,6 +11,15 @@ import {
     Tooltip,
     Legend,
 } from "recharts";
+
+// The packet's litres (x100, in the 4 bytes before the checksum), or null if it is damaged:
+//   19 bytes: sensor ID (8), sequence number (4), mode, coefficient, litres (4), XOR checksum
+//   18 bytes, older sensors: the same without the coefficient
+function readLitres(res) {
+    const b = (res.payload_raw?.match(/../g) ?? []).map((h) => parseInt(h, 16));
+    if ((b.length !== 18 && b.length !== 19) || b.reduce((xor, v) => xor ^ v, 0) !== 0) return null;
+    return parseInt(res.payload_raw.slice(-10, -2), 16) / 100;
+}
 
 export default function WaterflowSuccess({pageItems,results,handleBack,handleRefresh}){
     const STATUS_MAP = {
@@ -43,6 +53,8 @@ export default function WaterflowSuccess({pageItems,results,handleBack,handleRef
         };
     })
 
+    const monthlyTotal = monthlyTotals(results.data, pageItems, waterUsage(readLitres), "L");
+
     const TOOLTIP_FIELDS = [
         { key: "datetime", bold: true },
         { key: "sensor_id", label: "Sensor ID" },
@@ -57,7 +69,7 @@ export default function WaterflowSuccess({pageItems,results,handleBack,handleRef
     return(
         <>
             <h1 className="font-bold italic text-2xl sm:text-3xl md:text-4xl lg:text-5xl text-center">Waterflow Sensor Data</h1>
-            <RefreshBack results={results} handleBack={handleBack} handleRefresh={handleRefresh}/>
+            <RefreshBack results={results} handleBack={handleBack} handleRefresh={handleRefresh} monthlyTotal={monthlyTotal}/>
             {/* Chart: responsive container that adapts on mobile */}
             <div className="w-full md:w-4/5 h-64 md:h-96 mx-auto px-4 md:px-0">
             <ResponsiveContainer width="105%" height="105%">
