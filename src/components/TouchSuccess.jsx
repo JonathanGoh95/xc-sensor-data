@@ -1,5 +1,6 @@
 import RefreshBack from "./RefreshBack";
 import ChartTooltip from "./ChartTooltip";
+import { getTouchPacket } from "../config/touchLoRa";
 import {
     ResponsiveContainer,
     ComposedChart,
@@ -14,6 +15,36 @@ import {
 // Legend display order, independent of the <Line> draw order (which controls z-stacking instead).
 const LEGEND_ORDER = ['Sequence Number', 'Rating', 'Fault Status'];
 
+const EVENT_LABELS = { heartbeat: "Heartbeat", startup: "Startup", test: "Test" };
+
+// Decodes the page's packets. Heartbeats without a sequence number get `lastSeq`: the number of the
+// latest numbered packet received before them, which may be on an older page. `records` is every
+// loaded record; both lists are newest first.
+function decodePage(pageItems, records) {
+    let lastSeq = null;
+    for (let i = records.indexOf(pageItems.at(-1)) + 1; i < records.length && lastSeq === null; i++) {
+        lastSeq = getTouchPacket(records[i]).seq;
+    }
+    return pageItems.map(getTouchPacket).reduceRight((packets, t) => {
+        if (t.seq !== null) lastSeq = t.seq;
+        packets.unshift(t.seq === null && t.event === "heartbeat" ? { ...t, lastSeq } : t);
+        return packets;
+    }, []);
+}
+
+const formatSeq = (t) => t.seq ?? (t.lastSeq == null ? "None" : `None (last: ${t.lastSeq})`);
+
+// The [label, value] rows that depend on the packet, used by both the tooltip and the cards.
+function detailRows(t) {
+    if (t.event === "unknown") return [["Rating", `Anomaly (raw ${t.dataHex || "empty"})`]];
+    if (t.event !== "rating") return [["Rating", EVENT_LABELS[t.event]]];
+    return [
+        ["Rating", t.rating],
+        ["Fault Status", !t.faults ? `Unreadable (raw ${t.dataHex})` : t.faults.length ? t.faults.join(", ") : "No Faults Detected"],
+        ...(t.testMode ? [["Mode", "Testing"]] : []),
+    ];
+}
+
 export default function TouchSuccess({pageItems,results,handleBack,handleRefresh}){
     const RATING_MAP = {
         0: 'Heartbeat',
@@ -25,58 +56,25 @@ export default function TouchSuccess({pageItems,results,handleBack,handleRefresh
         6: 'Anomaly'
     };
 
+    const packets = decodePage(pageItems, results.data);
+
     const chartData = pageItems
     .map((res, i) => {
-        const payloadLast = res.payload?.split(":")[res.payload.split(":").length - 1] || "";
-        const sequenceNumber = parseInt(payloadLast?.slice(17, -8), 16) || 0;
-        const ratingRaw = parseInt(payloadLast?.slice(25, -6),16) || 0;
-        const faultRaw = parseInt(payloadLast?.slice(27, -6),16) || 0;
-        const modeRaw = parseFloat(parseInt(payloadLast?.slice(29, -2),16)) || 0;
-        
-        let rating = 6;
-        let faults = '';
-        let mode = '';
-
-        switch(ratingRaw){
-            case 0:
-            case 128:
-                rating = 0;
-                break;
-            case 144:
-                rating = 1;
-                break;
-            case 160:
-                rating = 2;
-                break;
-            case 176:
-                rating = 3;
-                break;
-            case 192:
-                rating = 4;
-                break;
-            case 208:
-                rating = 5;
-                break;
-            default:
-                rating = 6;
-                break;
-        }
-
-        faults = (faultRaw === 0) ? 'No Faults Detected' : 'Fault Detected';
-
-        mode = (modeRaw === 0) ? 'Operational' : (modeRaw === 255) ? 'Testing' : 'Abnormal';
-
+        const t = packets[i];
         return {
             idx: i, // unique x-axis key: Recharts' tooltip matches the first point with the same x value, so same-second packets would share one tooltip
             time: new Date(res.created_at).toLocaleTimeString(),
             datetime: new Date(res.created_at).toLocaleString(),
-            seq: sequenceNumber,
+            seq: t.seq ?? t.lastSeq ?? null, // plotted value: unnumbered heartbeats sit level with the packet before them
+            seqText: formatSeq(t),
             sensor_id: res.sensor_id,
             gateway_id: res.gateway_id,
             site: res.site_name,
-            rating,
-            faults,
-            mode,
+            // Startups and test payloads carry no rating, so the line bridges them
+            rating: t.event === "rating" ? t.rating : t.event === "heartbeat" ? 0 : t.event === "unknown" ? 6 : null,
+            hasFaults: t.faults?.length > 0,
+            mode: t.testMode ? 'Testing' : t.event === "unknown" || t.faults === null ? 'Abnormal' : 'Operational',
+            details: detailRows(t),
         };
     })
 
@@ -85,18 +83,21 @@ export default function TouchSuccess({pageItems,results,handleBack,handleRefresh
         { key: "sensor_id", label: "Sensor ID" },
         { key: "gateway_id", label: "Gateway ID" },
         { key: "site", label: "Site" },
-        { key: "seq", label: "Sequence Number" },
-        { key: "rating", label: "Rating", format: (v) => RATING_MAP[v] ?? "Unknown" },
-        { key: "faults", label: "Fault Status" },
-        { key: "mode", label: "Mode" },
+        { key: "seqText", label: "Sequence Number" },
+    ]
+
+    // The rows after the common ones depend on the hovered point's packet
+    const tooltipFields = (point) => [
+        ...TOOLTIP_FIELDS,
+        ...(point?.details ?? []).map(([label, value]) => ({ key: "details", label, format: () => value })),
     ]
 
     const RenderCustomDot = (props) => {
     const { cx, cy, payload } = props;
     
-    // Choose color dynamically based on your chartData string
-    const dotColor = payload.faults === 'Fault Detected' ? '#f44336' : '#4caf50';
-    const radius = payload.faults === 'Fault Detected' ? 6 : 4; // Make fault dots larger
+    if (cx == null || cy == null) return null; // no sequence number
+    const dotColor = payload.hasFaults ? '#f44336' : '#4caf50';
+    const radius = payload.hasFaults ? 8 : 4; // Larger, so that it shows around the sequence number's dot
 
     return (
             <circle 
@@ -113,6 +114,7 @@ export default function TouchSuccess({pageItems,results,handleBack,handleRefresh
     const RenderModeDot = (props) => {
     const { cx, cy, payload } = props;
     
+    if (cx == null || cy == null) return null; // no sequence number
     // Define unique styling configurations for each mode status
     let dotColor = '#9e9e9e'; // Default grey
     let strokeColor = '#ffffff';
@@ -129,7 +131,7 @@ export default function TouchSuccess({pageItems,results,handleBack,handleRefresh
             radius = 5;
             break;
         case 'Abnormal':
-            dotColor = '#f44336'; // Red for anomalies
+            dotColor = '#f44336'; // Red for anomalies and unreadable faults
             radius = 7;           // Larger visual priority anchor
             strokeColor = '#000000'; // Black border to draw attention
             break;
@@ -169,7 +171,7 @@ export default function TouchSuccess({pageItems,results,handleBack,handleRefresh
                     width={80}
                     interval={0}
                 />
-                <Tooltip wrapperStyle={{ zIndex: 10 }} content={(p) => <ChartTooltip {...p} fields={TOOLTIP_FIELDS} />} />
+                <Tooltip wrapperStyle={{ zIndex: 10 }} content={(p) => <ChartTooltip {...p} fields={tooltipFields(p.payload?.[0]?.payload)} />} />
                 {/* itemSorter picks legend order independently of draw order below (Legend's
                     payload prop is ignored by Recharts - it always sources from internal state). */}
                 <Legend
@@ -183,15 +185,17 @@ export default function TouchSuccess({pageItems,results,handleBack,handleRefresh
                     dataKey="seq"
                     name="Fault Status"
                     stroke="#38761D" // Base line stays a neutral green
-                    dot={RenderCustomDot} // Dots turn green or red based on 'faults' value
+                    connectNulls // Some packets have no sequence number to plot
+                    dot={RenderCustomDot} // Dots turn green or red based on 'hasFaults'
                 />
-                <Line type="stepAfter" dataKey="rating" name="Rating" stroke="#EE4B2B" yAxisId="right" strokeWidth={2} dot={{ r: 3 }} />
+                <Line type="stepAfter" dataKey="rating" name="Rating" stroke="#EE4B2B" yAxisId="right" strokeWidth={2} dot={{ r: 3 }} connectNulls />
                 <Line
                     type="monotone"
                     dataKey="seq"
                     name="Sequence Number"
                     stroke="#FFFF00" // Clean base line color (e.g., Yellow)
                     strokeWidth={2}
+                    connectNulls // Some packets have no sequence number to plot
                     dot={RenderModeDot} // Evaluates individually for every point array element
                     yAxisId="left"
                 />
@@ -199,46 +203,8 @@ export default function TouchSuccess({pageItems,results,handleBack,handleRefresh
             </ResponsiveContainer>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full md:w-4/5 justify-items-center px-4 md:px-0 py-0 md:py-4">
-                {pageItems.map((res) => {
-                    const payloadLast = res.payload?.split(":")[res.payload.split(":").length - 1] || "";
-                    const sequenceNumber = parseInt(payloadLast?.slice(17, -8), 16) || 0;
-                    const ratingRaw = parseInt(payloadLast?.slice(25, -6),16) || 0;
-                    const faultRaw = parseInt(payloadLast?.slice(27, -6),16) || 0;
-                    const modeRaw = parseFloat(parseInt(payloadLast?.slice(29, -2),16)) || 0;
-                    
-                    let rating = '';
-                    let faults = '';
-                    let mode = '';
-
-                    switch(ratingRaw){
-                        case 0:
-                        case 128:
-                            rating = 'Heartbeat';
-                            break;
-                        case 144:
-                            rating = '1';
-                            break;
-                        case 160:
-                            rating = '2';
-                            break;
-                        case 176:
-                            rating = '3';
-                            break;
-                        case 192:
-                            rating = '4';
-                            break;
-                        case 208:
-                            rating = '5';
-                            break;
-                        default:
-                            rating = 'Anomaly' ;
-                            break;
-                    }
-
-                    faults = (faultRaw === 0) ? 'No Faults Detected' : 'Fault Detected';
-
-                    mode = (modeRaw === 0) ? 'Operational' : (modeRaw === 255) ? 'Testing' : 'Abnormal';
-                    
+                {pageItems.map((res, i) => {
+                    const t = packets[i];
                     return (
                         <div key={res.id} className="flex flex-col justify-center border-2 gap-2 p-3 md:p-2 text-center w-full rounded-md text-sm md:text-xl">
                             <p><span className="font-bold">Sensor ID:</span> {res.sensor_id}</p>
@@ -246,10 +212,10 @@ export default function TouchSuccess({pageItems,results,handleBack,handleRefresh
                             <p><span className="font-bold">Created At:</span> {new Date(res.created_at).toLocaleString()}</p>
                             <p><span className="font-bold">Updated At:</span> {new Date(res.updated_at).toLocaleString()}</p>
                             <p><span className="font-bold">Site:</span> {res.site_name} (ID: {res.site_id})</p>
-                            <p><span className="font-bold">Sequence Number:</span> {sequenceNumber}</p>
-                            <p><span className="font-bold">Rating:</span> {rating}</p>
-                            <p><span className="font-bold">Fault Status:</span> {faults}</p>
-                            <p><span className="font-bold">Mode:</span> {mode}</p>
+                            <p><span className="font-bold">Sequence Number:</span> {formatSeq(t)}</p>
+                            {detailRows(t).map(([label, value]) => (
+                                <p key={label}><span className="font-bold">{label}:</span> {value}</p>
+                            ))}
                         </div>
                     )
                 })}

@@ -23,7 +23,7 @@ import { payloadBytes } from "./lorawanRecord"
 const PANEL_HEADER = 12
 const RATING_LEN = 3
 
-const FAULT_NAMES = {
+export const FAULT_NAMES = {
     4: "Wet Floor",
     5: "Odour",
     6: "Dirty Urinal",
