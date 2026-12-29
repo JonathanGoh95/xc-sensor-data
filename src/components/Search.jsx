@@ -29,6 +29,7 @@ const SENSOR_OPTIONS = {
         { value: "light", label: "Light Sensor" },
     ],
     lorawan: [
+        { value: "packetLoRaWAN", label: "Packet Sender" },
         { value: "energyLoRaWAN", label: "Energy Monitor" },
         { value: "vibration", label: "Vibration Sensor" },
         { value: "peopleMOKO", label: "People Counter" },
@@ -55,7 +56,7 @@ export default function Search({handleSubmit,setQuery,queryID,setQueryID,sensorT
         else if (sensorType === 'light') setQuery(import.meta.env.VITE_LIGHT)
         else if (sensorType === 'people') setQuery(import.meta.env.VITE_PEOPLE)
         else if (sensorType === 'crowd') setQuery(import.meta.env.VITE_CROWD)
-        else if (sensorType === 'pkt') setQuery(import.meta.env.VITE_PACKET)
+        else if (sensorType === 'pkt' || sensorType === 'packetLoRaWAN') setQuery(import.meta.env.VITE_PACKET)
         else if (sensorType === 'pH') setQuery(import.meta.env.VITE_PH)
         else if (sensorType === 'pHChlorine' || sensorType === 'pHChlorineLoRaWAN') setQuery(import.meta.env.VITE_PH_CHLORINE)
         else if (sensorType === 'water') setQuery(import.meta.env.VITE_WATER)

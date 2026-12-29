@@ -8,6 +8,8 @@ import NoResults from "./NoResults"
 import DWTSuccess from "./DWTSuccess"
 import BinSuccess from "./BinSuccess"
 import PacketSuccess from "./PacketSuccess"
+import PacketLoRaWANSuccess from "./PacketLoRaWANSuccess"
+import { getPacketUplink } from "../config/packetLoRaWAN"
 // import KEDSuccess from "./KEDSuccess"
 import PeopleSuccess from "./PeopleSuccess"
 import CrowdSuccess from "./CrowdSuccess"
@@ -50,6 +52,7 @@ const LORAWAN_SENSORS = new Set(["peopleMOKO", "vibration"])
 // Each maps to its uplink decoder, which returns null for uplinks without a sensor payload (e.g.
 // MAC-only uplinks with no frm_payload) so those are filtered out before paginating.
 const LORAWAN_SENSOR_ID_DECODERS = {
+    packetLoRaWAN: getPacketUplink,
     leakLoRaWAN: getLeakUplink,
     dwtLoRaWAN: getDwtUplink,
     energyLoRaWAN: getEnergyUplink,
@@ -168,6 +171,8 @@ export default function Results(){
                     results.success === 1 && data.length > 0 ? (
                         sensorType === "pkt" ?
                         <PacketSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
+                        sensorType === "packetLoRaWAN" ?
+                        <PacketLoRaWANSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "dwt" ? 
                         <DWTSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "dwtLoRaWAN" ?
