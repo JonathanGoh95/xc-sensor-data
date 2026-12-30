@@ -18,6 +18,8 @@ import VibrationSuccess from "./VibrationSuccess"
 import Pagination from "./Pagination"
 import LightSuccess from "./LightSuccess"
 import PHSuccess from "./pHSuccess"
+import PHLoRaWANSuccess from "./pHLoRaWANSuccess"
+import { getPHUplink } from "../config/pHLoRaWAN"
 import PHChlorineSuccess from "./pHChlorineSuccess"
 import PHChlorineLoRaWANSuccess from "./pHChlorineLoRaWANSuccess"
 import { getPHChlorineUplink } from "../config/pHChlorineLoRaWAN"
@@ -58,6 +60,7 @@ const LORAWAN_SENSOR_ID_DECODERS = {
     leakLoRaWAN: getLeakUplink,
     dwtLoRaWAN: getDwtUplink,
     energyLoRaWAN: getEnergyUplink,
+    pHLoRaWAN: getPHUplink,
     pHChlorineLoRaWAN: getPHChlorineUplink,
     waterLoRaWAN: getWaterflowUplink,
     touchLoRaWAN: getTouchUplink,
@@ -196,6 +199,8 @@ export default function Results(){
                         <VibrationSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "pH" ?
                         <PHSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
+                        sensorType === "pHLoRaWAN" ?
+                        <PHLoRaWANSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "pHChlorine" ?
                         <PHChlorineSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "pHChlorineLoRaWAN" ?

@@ -35,6 +35,7 @@ const SENSOR_OPTIONS = {
         { value: "peopleMOKO", label: "People Counter" },
         { value: "leakLoRaWAN", label: "Leak Sensor" },
         { value: "dwtLoRaWAN", label: "DWT Sensor" },
+        { value: "pHLoRaWAN", label: "pH Sensor" },
         { value: "pHChlorineLoRaWAN", label: "pH + Chlorine Sensor" },
         { value: "waterLoRaWAN", label: "Waterflow Sensor" },
         { value: "touchLoRaWAN", label: "Toilet Panel (Touchscreen)" },
@@ -58,7 +59,7 @@ export default function Search({handleSubmit,setQuery,queryID,setQueryID,sensorT
         else if (sensorType === 'people') setQuery(import.meta.env.VITE_PEOPLE)
         else if (sensorType === 'crowd') setQuery(import.meta.env.VITE_CROWD)
         else if (sensorType === 'pkt' || sensorType === 'packetLoRaWAN') setQuery(import.meta.env.VITE_PACKET)
-        else if (sensorType === 'pH') setQuery(import.meta.env.VITE_PH)
+        else if (sensorType === 'pH' || sensorType === 'pHLoRaWAN') setQuery(import.meta.env.VITE_PH)
         else if (sensorType === 'pHChlorine' || sensorType === 'pHChlorineLoRaWAN') setQuery(import.meta.env.VITE_PH_CHLORINE)
         else if (sensorType === 'water' || sensorType === 'waterLoRaWAN') setQuery(import.meta.env.VITE_WATER)
         else if (sensorType === 'soil' || sensorType === 'soilLoRaWAN') setQuery(import.meta.env.VITE_SOIL)
