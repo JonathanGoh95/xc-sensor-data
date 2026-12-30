@@ -29,6 +29,8 @@ import { getWaterflowUplink } from "../config/waterflowLoRaWAN"
 import SoilSuccess from "./SoilSuccess"
 import SoilLoRaWANSuccess from "./SoilLoRaWANSuccess"
 import { getSoilUplink } from "../config/soilLoRaWAN"
+import TempHumidityLoRaWANSuccess from "./TempHumidityLoRaWANSuccess"
+import { getTempHumidityUplink } from "../config/tempHumidityLoRaWAN"
 import FloatSuccess from "./FloatSuccess"
 import LeakSuccess from "./LeakSuccess"
 import LeakLoRaWANSuccess from "./LeakLoRaWANSuccess"
@@ -65,6 +67,7 @@ const LORAWAN_SENSOR_ID_DECODERS = {
     waterLoRaWAN: getWaterflowUplink,
     touchLoRaWAN: getTouchUplink,
     soilLoRaWAN: getSoilUplink,
+    tempHumidityLoRaWAN: getTempHumidityUplink,
     ammoniaLoRaWAN: getAmmoniaUplink,
 }
 
@@ -213,6 +216,8 @@ export default function Results(){
                         <SoilSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "soilLoRaWAN" ?
                         <SoilLoRaWANSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
+                        sensorType === "tempHumidityLoRaWAN" ?
+                        <TempHumidityLoRaWANSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "float" ?
                         <FloatSuccess pageItems={pageItems} results={results} handleBack={handleBack} handleRefresh={handleRefresh}/> :
                         sensorType === "leak" ?
