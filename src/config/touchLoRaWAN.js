@@ -1,17 +1,17 @@
 import { payloadBytes } from "./lorawanRecord"
+import { panelFor } from "./touchTemplates"
 
-// Toilet Panel (Touchscreen, LoRaWAN mode) uplink decoding. Mirrors ttn/uplink_formatter.js in
-// LoRa_Touchscreen_ArduinoCode2026, on the feature/lorawan-otaa-as923 branch of the
-// Toilet-Screen-Panel-ATmega328P-RaspberryPi repo - keep in sync with it and with do_send(),
-// send_startup(), send_heartbeat() and get_uplink_length() in the firmware.
+// Toilet Panel (Touchscreen, LoRaWAN mode) uplink decoding. Mirrors the TTN uplink formatter for the
+// touchscreen panels - keep in sync with it, except that a rating of 0 is a heartbeat here.
 //
-// FPort 1 - rating (3 bytes):
-//   [0] upper 4 bits: rating 1 to 5, lower 4 bits: faults (bits 8 to 11)
-//       (a plain rating, e.g. 0x05, is also accepted)
-//   [1] faults (bits 0 to 7)
-//   [2] always 0x00 from the current web app, which reserves it for faults 13 to 19 (0xFF was test
-//       mode on older panels)
-//   Early builds sent the panel's 12-byte header (device ID + sequence counter) in front.
+// FPort 1 - press (3 bytes). The layout depends on the panel's design, which the uplink doesn't say,
+//   so every reading is given. Bits, counted from the first one sent:
+//   Legacy / Template 1: 1 to 3 rating, 4 to 22 faults 1 to 19
+//   Template 2:          0 to 2 item, 3 to 5 rating, 6 to 13 faults 1 to 8
+//   Template 3:          0 to 2 item, 3 to 5 rating
+//   Faults are numbers, as their names are set per panel (touchTemplates.js).
+//   A rating of 0 is a heartbeat: some panels send their own on this port, e.g. 800000 every 30
+//   minutes from panel 0080. It has no uptime or firmware version.
 // FPort 2 - startup, once after every power-up or reset, as text: firmware version, restart reason
 //   and details of the time before it, e.g. "3.0 B,V2744,S612,LL,T" (early builds: only "1.4")
 // FPort 3 - heartbeat, after 30 minutes without another uplink:
@@ -19,20 +19,7 @@ import { payloadBytes } from "./lorawanRecord"
 //   The " D" is ignored: the firmware works without DIO1, and the hardware is not changing.
 // FPort 4 - test, from "Send Test Payload" on the Pi's setup page (4 bytes):
 //   [0..3] time on the Pi's clock, in Unix seconds
-
-const PANEL_HEADER = 12
-const RATING_LEN = 3
-
-export const FAULT_NAMES = {
-    4: "Wet Floor",
-    5: "Odour",
-    6: "Dirty Urinal",
-    7: "Dirty Cubicle",
-    8: "Dirty Basin",
-    9: "Bin is Full",
-    10: "No Toilet Paper",
-    11: "No Soap",
-}
+// Anything else is unknown, e.g. the 15-byte uplinks of early builds on FPort 1.
 
 const RESET_REASONS = {
     P: "Power-on",
@@ -56,26 +43,30 @@ const STEPS = {
 
 const toText = (bytes) => String.fromCharCode(...bytes)
 
-// Null if it isn't a rating: early builds also forwarded the Pi's own heartbeats on this port (time
-// and "lora_bridge", also 15 bytes), which end in a letter instead of 0x00 or 0xFF.
-function decodeRating(bytes) {
-    if (bytes.length !== RATING_LEN && bytes.length !== PANEL_HEADER + RATING_LEN) return null
-    const [first, second, mode] = bytes.slice(-RATING_LEN)
-    if (mode !== 0x00 && mode !== 0xff) return null
-    const packed = first >= 0x10
-    const rating = packed ? first >> 4 : first
-    const faultBits = packed ? second | ((first & 0x0f) << 8) : second
-    const faults = []
-    for (let bit = 0; bit < 12; bit++) {
-        if (faultBits & (1 << bit)) faults.push(FAULT_NAMES[bit] ?? `Unknown fault (bit ${bit})`)
+const unknown = (warning) => ({ event: "unknown", warning })
+
+// `template` is the panel's, or undefined if it isn't known: then the rating has to be 0 in every one
+function decodePress(bytes, template) {
+    const bits = Array.from(bytes, (b) => b.toString(2).padStart(8, "0")).join("")
+    const number = (start) => parseInt(bits.slice(start, start + 3), 2)
+    // Without a rating, the fault bits don't mean anything
+    const reading = (ratingAt, faultsAt, faultCount) => {
+        const rating = Math.min(5, number(ratingAt))
+        const faults = []
+        for (let i = 0; rating && i < faultCount; i++) {
+            if (bits[faultsAt + i] === "1") faults.push(i + 1)
+        }
+        return { rating, faults }
     }
-    return {
-        event: "rating",
-        rating: rating >= 1 && rating <= 5 ? rating : null,
-        ratingRaw: first,
-        faults,
-        testMode: mode === 0xff,
+    const item = number(0)
+    const readings = {
+        template1: reading(1, 4, 19),
+        template2: { item, ...reading(3, 6, 8) },
+        template3: { item, rating: reading(3, 6, 0).rating },
     }
+    const used = template ? [readings[`template${template}`]] : Object.values(readings)
+    if (used.every(({ rating }) => rating === 0)) return { event: "heartbeat" }
+    return { event: "press", ...readings }
 }
 
 function decodeStartup(text) {
@@ -98,7 +89,7 @@ function decodeStartup(text) {
 }
 
 function decodeHeartbeat(bytes) {
-    if (bytes.length < 3) return null
+    if (bytes.length < 3) return unknown(`Expected at least 3 bytes, got ${bytes.length}`)
     const [firmwareVersion] = toText(bytes.slice(3)).split(" ")
     return {
         event: "heartbeat",
@@ -108,19 +99,19 @@ function decodeHeartbeat(bytes) {
 }
 
 function decodeTest(bytes) {
-    if (bytes.length !== 4) return null
+    if (bytes.length !== 4) return unknown(`Expected 4 bytes, got ${bytes.length}`)
     return { event: "test", piTime: bytes.reduce((seconds, b) => seconds * 256 + b, 0) }
 }
 
-// Decoded data for one LoRaWAN record, or null for uplinks without a panel payload (e.g. MAC-only)
-// so they can be filtered out. Always decodes frm_payload_hex: TTN's decoded_payload is stored as
-// the formatter was on the day, and older versions of it read the same bytes differently.
+// Decoded data for one LoRaWAN record, or null for uplinks without a payload (e.g. MAC-only) so they
+// can be filtered out. Always decodes frm_payload_hex: TTN's decoded_payload is stored as the
+// formatter was on the day, and older versions of it read the same bytes differently.
 export function getTouchUplink(res) {
     const bytes = payloadBytes(res)
     if (!bytes) return null
-    if (res.f_port === 1) return decodeRating(bytes)
+    if (res.f_port === 1 && bytes.length === 3) return decodePress(bytes, panelFor(res.dev_eui)?.template)
     if (res.f_port === 2) return decodeStartup(toText(bytes))
     if (res.f_port === 3) return decodeHeartbeat(bytes)
     if (res.f_port === 4) return decodeTest(bytes)
-    return null
+    return unknown("Unrecognised port or length")
 }

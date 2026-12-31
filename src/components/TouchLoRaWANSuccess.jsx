@@ -1,6 +1,7 @@
 import RefreshBack from "./RefreshBack";
 import ChartTooltip from "./ChartTooltip";
 import { getTouchUplink } from "../config/touchLoRaWAN";
+import { panelFor } from "../config/touchTemplates";
 import { lorawanMeta, DATA_RATE_FIELDS } from "../config/lorawanRecord";
 import {
     ResponsiveContainer,
@@ -14,12 +15,11 @@ import {
 } from "recharts";
 
 // Legend display order, independent of the <Line> draw order (which controls z-stacking instead).
-const LEGEND_ORDER = ['Sequence Number', 'Rating', 'Fault Status'];
+const LEGEND_ORDER = ['Sequence Number', 'Rating', 'Rating (Template 1)', 'Rating (Template 2 & 3)', 'Fault Status', 'Fault Status (Template 1)'];
 
-const EVENT_LABELS = { rating: "Rating", startup: "Startup", heartbeat: "Heartbeat", test: "Test" };
+const EVENT_LABELS = { press: "Press", startup: "Startup", heartbeat: "Heartbeat", test: "Test", unknown: "Unknown" };
 
-const ANOMALY = 6; // where a rating outside 1 to 5 is plotted
-const RATING_TICKS = [1, 2, 3, 4, 5, ANOMALY];
+const RATING_TICKS = [0, 1, 2, 3, 4, 5];
 
 function formatUptime(minutes) {
     const d = Math.floor(minutes / 1440);
@@ -28,14 +28,25 @@ function formatUptime(minutes) {
     return d ? `${d}d ${h}h ${m}m` : h ? `${h}h ${m}m` : `${m}m`;
 }
 
+// The rows of a press as one template reads it: only Templates 2 and 3 have items, and 3 has no faults
+const readingRows = ({ item, rating, faults }, faultNames = []) => [
+    ...(item !== undefined ? [["Item", item]] : []),
+    ["Rating", rating],
+    ...(faults ? [["Faults", faults.map((n) => faultNames[n - 1] || n).join(", ") || "None"]] : []),
+];
+const readingText = (reading) => readingRows(reading).map(([label, value]) => `${label}: ${value}`).join(" | ");
+
 // The [label, value] rows for each type of uplink, used by both the tooltip and the cards.
-function detailRows(t) {
-    if (t.event === "rating") return [
-        ["Rating", t.rating ?? `Anomaly (raw 0x${t.ratingRaw.toString(16).toUpperCase().padStart(2, "0")})`],
-        ["Faults", t.faults.length ? t.faults.join(", ") : "No Faults Detected"],
-        ["Mode", t.testMode ? "Testing" : "Operational"],
+// Without a `panel` (not in touchTemplates.js), a press shows what every template reads.
+function detailRows(t, panel) {
+    if (t.event === "press") return panel ? readingRows(t[`template${panel.template}`], panel.faults) : [
+        ["Legacy / Template 1", readingText(t.template1)],
+        ["Template 2", readingText(t.template2)],
+        ["Template 3", readingText(t.template3)],
     ];
-    if (t.event === "heartbeat") return [
+    if (t.event === "unknown") return [["Warning", t.warning]];
+    // A heartbeat sent as a rating of 0 has no details
+    if (t.event === "heartbeat") return t.uptimeMinutes === undefined ? [] : [
         ["Uptime", formatUptime(t.uptimeMinutes)],
         ["Firmware Version", t.firmwareVersion],
     ];
@@ -50,23 +61,27 @@ function detailRows(t) {
     ];
 }
 
-// Red and larger for a rating with faults, green for one without; none on the other uplinks.
+// Red and larger for a press with faults, green for one without; none on the other uplinks.
 function FaultDot({ cx, cy, payload }) {
-    if (payload.event !== "rating" || cx == null || cy == null) return null;
+    if (payload.event !== "press" || cx == null || cy == null) return null;
     return <circle cx={cx} cy={cy} r={payload.hasFaults ? 8 : 6.5} fill={payload.hasFaults ? "#f44336" : "#4caf50"} />;
 }
 
 export default function TouchLoRaWANSuccess({pageItems,results,handleBack,handleRefresh}){
+    const panel = panelFor(pageItems[0]?.dev_eui); // every record is from the panel searched for
+    const template = panel?.template;
     const chartData = pageItems
     .map((res, i) => {
         const t = getTouchUplink(res);
+        const reading = t[`template${template ?? 1}`];
         return {
             ...lorawanMeta(res),
             idx: i, // unique x-axis key: Recharts' tooltip matches the first point with the same x value, so same-second packets would share one tooltip
             event: t.event,
-            rating: t.event === "rating" ? t.rating ?? ANOMALY : null,
-            hasFaults: t.event === "rating" && t.faults.length > 0,
-            details: detailRows(t),
+            rating: reading?.rating ?? null,
+            itemRating: t.template2?.rating ?? null, // Template 3 reads the same rating
+            hasFaults: reading?.faults?.length > 0,
+            details: detailRows(t, panel),
         };
     })
 
@@ -102,19 +117,18 @@ export default function TouchLoRaWANSuccess({pageItems,results,handleBack,handle
                 <YAxis
                     yAxisId="right"
                     orientation="right"
-                    domain={[0, ANOMALY]}
+                    domain={[0, 5]}
                     tick={{ fontSize: 15 }}
                     ticks={RATING_TICKS}
-                    tickFormatter={(v) => v === ANOMALY ? "Anomaly" : v}
-                    width={80}
                     interval={0}
                 />
                 <Tooltip wrapperStyle={{ zIndex: 10 }} content={(p) => <ChartTooltip {...p} fields={tooltipFields(p.payload?.[0]?.payload)} />} />
                 <Legend wrapperStyle={{ marginTop: '20px' }} itemSorter={(item) => LEGEND_ORDER.indexOf(item.value)}/>
                 {/* Fault Status follows the sequence numbers, drawn first so their dots sit on top of its larger ones */}
-                <Line type="monotone" dataKey="seq" name="Fault Status" stroke="#38761D" yAxisId="left" dot={<FaultDot />} />
-                {/* Only rating uplinks carry a rating, so the line bridges them */}
-                <Line type="stepAfter" dataKey="rating" name="Rating" stroke="#EE4B2B" yAxisId="right" strokeWidth={2} dot={{ r: 3 }} connectNulls />
+                {template !== 3 && <Line type="monotone" dataKey="seq" name={template ? "Fault Status" : "Fault Status (Template 1)"} stroke="#38761D" yAxisId="left" dot={<FaultDot />} />}
+                {/* Only presses carry a rating, so the lines bridge the other uplinks */}
+                {!template && <Line type="stepAfter" dataKey="itemRating" name="Rating (Template 2 & 3)" stroke="#3B82F6" yAxisId="right" strokeWidth={2} dot={{ r: 3 }} connectNulls />}
+                <Line type="stepAfter" dataKey="rating" name={template ? "Rating" : "Rating (Template 1)"} stroke="#EE4B2B" yAxisId="right" strokeWidth={2} dot={{ r: 3 }} connectNulls />
                 <Line type="monotone" dataKey="seq" name="Sequence Number" stroke="#FFFF00" yAxisId="left" strokeWidth={2} dot={{ r: 3 }} />
                 </ComposedChart>
             </ResponsiveContainer>
@@ -134,7 +148,7 @@ export default function TouchLoRaWANSuccess({pageItems,results,handleBack,handle
                             <p><span className="font-bold">Received At:</span> {m.datetime}</p>
                             <p><span className="font-bold">Sequence Number:</span> {m.seq}</p>
                             <p><span className="font-bold">Message Type:</span> {EVENT_LABELS[t.event]}</p>
-                            {detailRows(t).map(([label, value]) => (
+                            {detailRows(t, panel).map(([label, value]) => (
                                 <p key={label}><span className="font-bold">{label}:</span> {value}</p>
                             ))}
                         </div>

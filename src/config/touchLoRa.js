@@ -1,5 +1,3 @@
-import { FAULT_NAMES } from "./touchLoRaWAN"
-
 // Toilet Panel (Touchscreen, LoRa) packet decoding. The ATmega328P forwards what the panel or Pi
 // sends it, so the layout depends on both. Bytes are read from the start, as the length varies:
 //   [0..7]   panel ID   [8..11] sequence number   [12..] data
@@ -21,6 +19,17 @@ const HEADER = 12
 const V13_LEN = 50 // firmware v1.3 always sends its whole buffer
 const NO_SEQUENCE = 0xffffffff
 const TEST_SCRIPT = "admin_server"
+
+const FAULT_NAMES = {
+    4: "Wet Floor",
+    5: "Odour",
+    6: "Dirty Urinal",
+    7: "Dirty Cubicle",
+    8: "Dirty Basin",
+    9: "Bin is Full",
+    10: "No Toilet Paper",
+    11: "No Soap",
+}
 
 const toHex = (bytes) => bytes.map((b) => b.toString(16).toUpperCase().padStart(2, "0")).join("")
 const u32 = (b, i) => b.slice(i, i + 4).reduce((n, v) => n * 256 + v, 0)
