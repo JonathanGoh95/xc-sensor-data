@@ -29,17 +29,22 @@ function formatUptime(minutes) {
 }
 
 // The rows of a press as one template reads it: only Templates 2 and 3 have items, and 3 has no faults
-const readingRows = ({ item, rating, faults }, faultNames = []) => [
-    ...(item !== undefined ? [["Item", item]] : []),
-    ["Rating", rating],
-    ...(faults ? [["Faults", faults.map((n) => faultNames[n - 1] || n).join(", ") || "None"]] : []),
-];
+// Items and faults without a name in touchTemplates.js are shown as their numbers.
+function readingRows({ item, rating, faults }, panel) {
+    const itemEntry = panel?.items?.[item];
+    const faultNames = itemEntry?.faults ?? panel?.faults ?? [];
+    return [
+        ...(item !== undefined ? [["Item", itemEntry?.name ?? item]] : []),
+        ["Rating", rating],
+        ...(faults ? [["Faults", faults.map((n) => faultNames[n - 1] || n).join(", ") || "None"]] : []),
+    ];
+}
 const readingText = (reading) => readingRows(reading).map(([label, value]) => `${label}: ${value}`).join(" | ");
 
 // The [label, value] rows for each type of uplink, used by both the tooltip and the cards.
 // Without a `panel` (not in touchTemplates.js), a press shows what every template reads.
 function detailRows(t, panel) {
-    if (t.event === "press") return panel ? readingRows(t[`template${panel.template}`], panel.faults) : [
+    if (t.event === "press") return panel ? readingRows(t[`template${panel.template}`], panel) : [
         ["Legacy / Template 1", readingText(t.template1)],
         ["Template 2", readingText(t.template2)],
         ["Template 3", readingText(t.template3)],
