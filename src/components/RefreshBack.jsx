@@ -52,7 +52,9 @@ export default function RefreshBack({results,handleBack,handleRefresh,monthlyTot
                 <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs md:text-base font-semibold"
                      title={`Based on the ${pageItems.length} packets on this page`}>
                     <span className="text-red-600 dark:text-red-400">
-                        Missed Packets: {stats.missed ?? "N/A (no sequence number)"}
+                        {stats.missed === null
+                            ? "Missed Packets: N/A (no sequence number)"
+                            : `Missed Packets (by ${stats.interval ? `${stats.interval / 60}-min interval` : "sequence number"}): ${stats.missed}`}
                     </span>
                     {/* LoRaWAN only: LoRa records carry no radio readings */}
                     {stats.spreadingFactor ? (

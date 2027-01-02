@@ -1,4 +1,5 @@
-import { lorawanMeta } from "./lorawanRecord"
+import { lorawanMeta, payloadBytes } from "./lorawanRecord"
+import DEVICE_ID_OVERRIDES from "./deviceIdOverrides"
 
 // Link-quality figures for the page on screen, shown under the refresh controls: how many packets
 // never arrived, and (LoRaWAN only, LoRa records carry no radio readings) the spreading factors and
@@ -7,6 +8,16 @@ import { lorawanMeta } from "./lorawanRecord"
 const NEAR = 10           // a number this close to a counter's newest one belongs to that counter
 const STALE_AFTER = 50    // packets without a match before a counter counts as stopped
 const CONFIRMED = 3       // distinct numbers needed before a counter is trusted
+
+// Sensors whose missed packets are counted from the time between packets instead of the frame
+// counter. They send a reading on a fixed schedule, but their frame counter also goes up for uplinks
+// that aren't readings (MAC-only uplinks, retries), so its gaps aren't missed readings. Leave out
+// sensors that send on events (leak, float, touchscreen): a missed event leaves no gap in time.
+const INTERVAL_SENSORS = ["peopleMOKO", "vibration"]
+const INTERVAL_EUIS = new Set(INTERVAL_SENSORS.flatMap((type) => Object.values(DEVICE_ID_OVERRIDES[type])))
+
+const NEARBY = 50         // packets either side of the page used to work out the interval
+const MIN_STEPS = 3       // equal steps needed before the interval is trusted
 
 const isLoRaWAN = (res) => res.dev_eui !== undefined
 
@@ -81,6 +92,44 @@ export function countMissed(numbers, from = 0, to = numbers.length - 1) {
     return missed
 }
 
+// A scheduled reading, not a MAC-only uplink or one of the People Counter's other messages
+const isReading = (res) => payloadBytes(res) !== null
+    && (res.decoded_payload?.payloadType ?? "heartbeat") === "heartbeat"
+
+// Seconds between each packet and the next, for `times` oldest first
+const stepsOf = (times) => times.slice(1).map((t, i) => t - times[i])
+
+// The sending interval in seconds: the most common step between packets, to the nearest minute, or
+// null if no step is common enough. Missed packets only make some steps longer, so this holds up
+// under heavy loss, where an average or median would drift towards a multiple of the interval.
+export function sendingInterval(times) {
+    const counts = new Map()
+    for (const step of stepsOf(times)) {
+        const minutes = Math.round(step / 60)
+        if (minutes > 0) counts.set(minutes, (counts.get(minutes) ?? 0) + 1)
+    }
+    const [minutes, count] = [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0] ?? [0, 0]
+    return count >= MIN_STEPS ? minutes * 60 : null
+}
+
+// Counts the readings due but not received between the first and last of `times` (oldest first).
+// Repeats and retries arrive well within one interval, so they add nothing.
+export function countMissedByInterval(times, interval) {
+    return stepsOf(times).reduce((sum, step) => sum + Math.max(0, Math.round(step / interval) - 1), 0)
+}
+
+// { missed, interval } for a page of an INTERVAL_SENSORS device, or null for any other sensor or
+// when the interval can't be worked out.
+function missedByInterval(records, pageItems) {
+    if (!INTERVAL_EUIS.has(pageItems[0].dev_eui?.toUpperCase())) return null
+    const readingTimes = (list) => list.filter(isReading).map((res) => res.timestamp).reverse()
+    const first = records.indexOf(pageItems[0])
+    const last = records.indexOf(pageItems[pageItems.length - 1])
+    // Only packets near the page, as the interval may have been changed since older ones were sent
+    const interval = sendingInterval(readingTimes(records.slice(Math.max(0, first - NEARBY), last + NEARBY + 1)))
+    return interval && { missed: countMissedByInterval(readingTimes(pageItems), interval), interval }
+}
+
 // The different values among `values`, smallest first, e.g. "8, 9, 10", or null if there are none
 const distinct = (values) => [...new Set(values)]
     .filter((v) => v !== "-")
@@ -93,18 +142,23 @@ const average = (values) => values.reduce((sum, v) => sum + v, 0) / values.lengt
 // MAC-only ones) still use up a frame counter and would look like missed packets. `pageItems` are
 // the records on the page, in the same order.
 //   missed - packets missed on this page, or null when some of its packets have no sequence number
+//   interval - the sending interval in seconds `missed` is based on, or null if it is based on
+//     sequence numbers (the frame counter for LoRaWAN)
 //   spreadingFactor, codingRate - every value used on this page, or null without any (LoRa)
 //   signal - { rssi, snr } averages over the page's cards, or null without readings
 export function packetStats(records, pageItems) {
     const numbers = records.map(sequenceOf).reverse()
     const from = records.length - 1 - records.indexOf(pageItems[pageItems.length - 1])
     const to = records.length - 1 - records.indexOf(pageItems[0])
+    const byInterval = missedByInterval(records, pageItems)
+    const bySequence = () => numbers.slice(from, to + 1).includes(null) ? null : countMissed(numbers, from, to)
     const readings = pageItems
         .map((res) => res.gateways?.[0])
         .filter((gw) => Number.isFinite(gw?.rssi) && Number.isFinite(gw?.snr))
     const radio = pageItems.filter(isLoRaWAN).map(lorawanMeta)
     return {
-        missed: numbers.slice(from, to + 1).includes(null) ? null : countMissed(numbers, from, to),
+        missed: byInterval ? byInterval.missed : bySequence(),
+        interval: byInterval?.interval ?? null,
         spreadingFactor: distinct(radio.map((m) => m.spreadingFactor)),
         codingRate: distinct(radio.map((m) => m.codingRate)),
         signal: readings.length
